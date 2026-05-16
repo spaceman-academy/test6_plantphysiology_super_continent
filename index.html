@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Continent Test 6 — System Physiology: Plant | Spaceman Academy</title>
+<script src="testCodes_Test6.js">
+
+// ── ANSWER REVIEW (post-submission) ──────────────────────
+function buildReview() {
+  const container = document.getElementById('review-container');
+  if (!container) return;
+  let html_out = '';
+  SECTIONS.forEach((sec, si) => {
+    html_out += \`<div class="rv-section-hdr">\${sec.name} — \${sec.qs.length} Questions</div>\`;
+    sec.qs.forEach((q, qi) => {
+      const st = states[si][qi];
+      const sel = st.sel;
+      const correct = q.a;
+      const isCorrect = sel === correct;
+      const isSkipped = sel === null;
+      let statusCls = isSkipped ? 'rv-skipped' : (isCorrect ? 'rv-correct' : 'rv-wrong');
+      let statusLabel = isSkipped ? 'Not Attempted' : (isCorrect ? 'Correct ✓' : 'Incorrect ✗');
+      // Build options
+      let opts_html = '';
+      q.o.forEach((opt, oi) => {
+        let cls = 'rv-opt';
+        if (oi === correct) cls += ' rv-opt-correct';
+        if (oi === sel && sel !== correct) cls += ' rv-opt-selected-wrong';
+        if (oi === sel && sel === correct) cls += ' rv-opt-selected-right';
+        const label = 'ABCD'[oi];
+        opts_html += \`<div class="\${cls}"><span class="rv-opt-key">\${label}</span><span>\${opt}</span></div>\`;
+      });
+      html_out += \`
+        <div class="rv-card \${statusCls}">
+          <div class="rv-q-meta">
+            <span class="rv-qnum">\${sec.name} — Q\${qi+1}</span>
+            <span class="rv-status">\${statusLabel}</span>
+          </div>
+          <div class="rv-q-text">\${q.t}</div>
+          <div class="rv-opts">\${opts_html}</div>
+          <div class="rv-explanation">
+            <div class="rv-exp-title">Correct Answer: \${'ABCD'[correct]}</div>
+            <div class="rv-exp-body">\${q.exp}</div>
+            <div class="rv-why-title">Why other options are wrong:</div>
+            <div class="rv-why-body">\${q.why}</div>
+          </div>
+        </div>\`;
+    });
+  });
+  container.innerHTML = html_out;
+}
+
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#1a2340;--navy2:#0f1628;--amber:#e8c34a;--amber2:#f0d060;
+  --green:#1a7a3c;--red:#d84c3b;--purple:#7b3fa0;
+  --bg:#f4f5f7;--bg2:#ffffff;--border:#dde1ea;
+  --txt:#1a2340;--txt2:#5a6178;--txt3:#8892a4;
+}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;}
+
+/* ── LANDING SCREEN ── */
+#screen-landing{
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:var(--navy2);color:#fff;padding:40px 20px;text-align:center;
+}
+.brand-logo{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);font-family:'DM Mono',monospace;margin-bottom:24px;opacity:.8;}
+.landing-title{font-size:clamp(22px,4vw,36px);font-weight:700;line-height:1.25;margin-bottom:8px;}
+.landing-sub{font-size:14px;color:rgba(255,255,255,.55);font-family:'DM Mono',monospace;margin-bottom:40px;letter-spacing:.04em;}
+.info-cards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-bottom:40px;}
+.ic{background:rgba(255,255,255,.06);border:0.5px solid rgba(255,255,255,.12);border-radius:12px;padding:18px 24px;min-width:140px;}
+.ic-val{font-size:26px;font-weight:700;color:var(--amber);}
+.ic-lbl{font-size:11px;color:rgba(255,255,255,.5);margin-top:4px;font-family:'DM Mono',monospace;letter-spacing:.06em;}
+.instructions{background:rgba(255,255,255,.04);border:0.5px solid rgba(255,255,255,.1);border-radius:12px;padding:24px;max-width:600px;text-align:left;margin-bottom:36px;}
+.instructions h3{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);margin-bottom:14px;font-family:'DM Mono',monospace;}
+.inst-row{display:flex;gap:12px;font-size:13px;color:rgba(255,255,255,.7);margin-bottom:10px;line-height:1.5;}
+.inst-dot{width:6px;height:6px;border-radius:50%;background:var(--amber);flex-shrink:0;margin-top:6px;}
+.start-btn{background:var(--amber);color:var(--navy2);font-size:15px;font-weight:700;padding:14px 48px;border:none;border-radius:8px;cursor:pointer;font-family:'Sora',sans-serif;letter-spacing:.03em;transition:transform .15s,box-shadow .15s;}
+.start-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(232,195,74,.3);}
+
+/* ── EXAM SCREEN ── */
+#screen-exam{display:none;flex-direction:column;height:100vh;overflow:hidden;}
+.topbar{background:var(--navy2);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 20px;height:52px;flex-shrink:0;}
+.topbar-left{display:flex;align-items:center;gap:14px;}
+.tb-brand{font-size:11px;letter-spacing:.12em;color:var(--amber);font-family:'DM Mono',monospace;}
+.tb-exam{font-size:13px;font-weight:500;}
+.tb-cand{font-size:11px;color:rgba(255,255,255,.5);font-family:'DM Mono',monospace;}
+.timer-wrap{display:flex;align-items:center;gap:10px;}
+.timer-lbl{font-size:11px;color:rgba(255,255,255,.5);}
+.timer-box{background:var(--amber);color:var(--navy2);font-size:14px;font-weight:700;padding:5px 14px;border-radius:6px;font-family:'DM Mono',monospace;min-width:86px;text-align:center;}
+.timer-box.warn{background:#e8453c;color:#fff;}
+.pbar-wrap{height:3px;background:rgba(255,255,255,.1);flex-shrink:0;}
+.pbar{height:3px;background:var(--amber);transition:width .4s;}
+
+/* Section tabs */
+.stabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;}
+.stab{display:flex;align-items:center;gap:8px;padding:10px 20px;font-size:13px;cursor:pointer;color:var(--txt2);border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;}
+.stab:hover{color:var(--txt);}
+.stab.active{color:var(--navy);font-weight:600;border-bottom-color:var(--amber);}
+.stab-badge{font-size:10px;background:var(--bg);padding:2px 7px;border-radius:10px;font-family:'DM Mono',monospace;color:var(--txt3);}
+.stab.active .stab-badge{background:var(--navy);color:#fff;}
+
+/* Main layout */
+.exam-main{display:flex;flex:1;overflow:hidden;}
+
+/* Question panel */
+.qpanel{flex:1;padding:22px 28px;overflow-y:auto;display:flex;flex-direction:column;gap:16px;}
+.qmeta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+.qnum-tag{font-size:12px;font-weight:500;color:var(--txt2);}
+.qnum-tag span{color:var(--navy);font-weight:600;}
+.marks-tags{display:flex;gap:6px;flex-wrap:wrap;}
+.mtag{font-size:11px;padding:3px 10px;border-radius:12px;font-family:'DM Mono',monospace;font-weight:500;}
+.mtag-pos{background:#e8f4eb;color:var(--green);}
+.mtag-neg{background:#fdecea;color:var(--red);}
+.mtag-mrk{background:#f3ecfa;color:var(--purple);}
+.qtxt{font-size:15px;line-height:1.8;color:var(--txt);white-space:pre-line;}
+.opts{display:flex;flex-direction:column;gap:9px;}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:11px 16px;border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:14px;color:var(--txt);transition:all .12s;line-height:1.6;background:var(--bg2);}
+.opt:hover{border-color:#b0b8cc;background:#f8f9fb;}
+.opt.sel{border-color:var(--navy);background:#edf0fa;color:var(--navy);}
+.okey{width:24px;height:24px;min-width:24px;border-radius:50%;border:1.5px solid #c0c8d8;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;margin-top:1px;transition:all .12s;}
+.opt.sel .okey{background:var(--navy);color:#fff;border-color:var(--navy);}
+.qactions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:14px;border-top:1px solid var(--border);}
+.qbtn{padding:8px 18px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid;font-family:'Sora',sans-serif;transition:all .12s;}
+.qbtn-save{background:var(--navy);color:#fff;border-color:var(--navy);}
+.qbtn-save:hover{background:#0f1628;}
+.qbtn-mark{background:var(--purple);color:#fff;border-color:var(--purple);}
+.qbtn-clr{background:transparent;color:var(--txt2);border-color:var(--border);}
+.qbtn-clr:hover{border-color:#b0b8cc;color:var(--txt);}
+.qbtn-prev{background:transparent;color:var(--navy);border-color:var(--navy);}
+.qbtn-next{background:var(--amber);color:var(--navy);border-color:var(--amber);font-weight:700;margin-left:auto;}
+.qbtn-submit{background:var(--red);color:#fff;border-color:var(--red);font-weight:700;margin-left:auto;}
+
+/* Sidebar */
+.sidebar{width:230px;border-left:1px solid var(--border);background:var(--bg2);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0;}
+.sb-section{padding:16px;border-bottom:1px solid var(--border);}
+.sb-title{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);font-family:'DM Mono',monospace;margin-bottom:12px;}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.stat-box{background:var(--bg);border-radius:8px;padding:10px;text-align:center;}
+.stat-num{font-size:18px;font-weight:700;}
+.stat-lbl{font-size:10px;color:var(--txt3);margin-top:2px;font-family:'DM Mono',monospace;}
+.legend{display:flex;flex-direction:column;gap:6px;}
+.leg-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--txt2);}
+.leg-dot{width:16px;height:16px;border-radius:4px;flex-shrink:0;}
+.palette-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;}
+.pcell{width:34px;height:30px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;cursor:pointer;font-family:'DM Mono',monospace;transition:opacity .1s;}
+.pcell:hover{opacity:.8;}
+.pc-unv{background:#e8eaf0;color:var(--txt3);}
+.pc-vis{background:#fff;color:var(--txt);border:1px solid var(--border);}
+.pc-ans{background:var(--green);color:#fff;}
+.pc-mrk{background:var(--purple);color:#fff;}
+.pc-cur{background:var(--navy);color:#fff;}
+.overall-score{padding:14px 16px;background:var(--navy2);margin:12px 16px;border-radius:10px;color:#fff;}
+.os-lbl{font-size:10px;color:rgba(255,255,255,.5);font-family:'DM Mono',monospace;letter-spacing:.08em;}
+.os-val{font-size:22px;font-weight:700;color:var(--amber);margin-top:2px;}
+.os-sub{font-size:11px;color:rgba(255,255,255,.4);font-family:'DM Mono',monospace;}
+.submit-btn{margin:0 16px 16px;padding:10px;background:var(--red);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Sora',sans-serif;transition:opacity .15s;}
+.submit-btn:hover{opacity:.9;}
+
+/* ── RESULT SCREEN ── */
+#screen-result{display:none;min-height:100vh;background:var(--bg);padding:0;}
+.result-header{background:var(--navy2);color:#fff;padding:24px 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;}
+.result-header h1{font-size:20px;font-weight:700;}
+.result-header p{font-size:12px;color:rgba(255,255,255,.5);font-family:'DM Mono',monospace;margin-top:4px;}
+.result-body{padding:32px;max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:28px;}
+.score-hero{background:var(--navy2);border-radius:16px;padding:32px;display:flex;justify-content:space-around;flex-wrap:wrap;gap:20px;text-align:center;}
+.sh-item .sh-val{font-size:38px;font-weight:700;color:var(--amber);}
+.sh-item .sh-lbl{font-size:12px;color:rgba(255,255,255,.5);font-family:'DM Mono',monospace;margin-top:4px;}
+.section-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;}
+.sr-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.sr-card h3{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);font-family:'DM Mono',monospace;margin-bottom:14px;}
+.sr-row{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:0.5px solid var(--border);}
+.sr-row:last-child{border-bottom:none;font-weight:600;color:var(--navy);font-size:14px;}
+.result-actions{display:flex;gap:12px;flex-wrap:wrap;}
+.ra-btn{padding:12px 28px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Sora',sans-serif;border:1px solid;}
+.ra-primary{background:var(--navy);color:#fff;border-color:var(--navy);}
+.ra-secondary{background:transparent;color:var(--navy);border-color:var(--navy);}
+
+/* ── LOGIN SCREEN ── */
+#screen-login{display:none;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;background:#0f1628;padding:40px 20px;}
+#screen-login.active{display:flex;}
+.login-brand{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#e8c34a;font-family:'DM Mono',monospace;margin-bottom:20px;opacity:.8;}
+.login-title{font-size:clamp(20px,3.5vw,32px);font-weight:700;color:#fff;text-align:center;line-height:1.3;margin-bottom:6px;}
+.login-sub{font-size:13px;color:rgba(255,255,255,.45);font-family:'DM Mono',monospace;margin-bottom:32px;text-align:center;}
+.login-card{background:rgba(255,255,255,.06);border:0.5px solid rgba(255,255,255,.12);border-radius:16px;padding:32px;width:100%;max-width:400px;}
+.login-card h2{font-size:16px;font-weight:600;color:#fff;margin-bottom:20px;}
+.lfield{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;}
+.lfield label{font-size:11px;color:rgba(255,255,255,.55);font-family:'DM Mono',monospace;letter-spacing:.06em;}
+.lfield input{background:rgba(255,255,255,.08);border:0.5px solid rgba(255,255,255,.15);border-radius:8px;padding:11px 14px;font-size:14px;color:#fff;font-family:'Sora',sans-serif;outline:none;transition:border .15s;}
+.lfield input:focus{border-color:#e8c34a;}
+.lfield input::placeholder{color:rgba(255,255,255,.2);}
+.login-err{font-size:12px;color:#f87171;font-family:'DM Mono',monospace;min-height:16px;margin-bottom:8px;}
+.login-btn{width:100%;padding:13px;background:#e8c34a;color:#0f1628;font-size:14px;font-weight:700;border:none;border-radius:8px;cursor:pointer;font-family:'Sora',sans-serif;transition:opacity .15s;}
+.login-btn:hover{opacity:.9;}
+/* ── WELCOME NAME ── */
+.landing-welcome{font-size:14px;color:#e8c34a;font-family:'DM Mono',monospace;margin-bottom:6px;text-align:center;letter-spacing:.04em;}
+/* ── VIOLATION BADGE ── */
+.vio-badge{font-size:11px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);padding:4px 10px;border-radius:12px;font-family:'DM Mono',monospace;}
+.vio-badge.warn{background:rgba(216,76,59,.25);color:#f87171;}
+/* ── ATTEMPT BARS ── */
+.attempt-bars{display:flex;flex-direction:column;gap:7px;}
+.ab-row{display:flex;flex-direction:column;gap:3px;}
+.ab-label{display:flex;justify-content:space-between;font-size:11px;color:#5a6178;}
+.ab-track{height:5px;background:#eaedf2;border-radius:3px;overflow:hidden;}
+.ab-fill{height:100%;background:#e8c34a;border-radius:3px;transition:width .3s;}
+.ab-fill.full{background:#d84c3b;}
+/* ── LIMIT MESSAGE ── */
+.limit-msg{font-size:13px;color:#856404;background:#fff3cd;border:1px solid #ffc107;border-radius:8px;padding:10px 14px;font-family:'DM Mono',monospace;}
+/* ── BLOCKED OPT ── */
+.opt.blocked{cursor:not-allowed;opacity:.5;}
+.opt.blocked:hover{background:#fff;border-color:#dde1ea;}
+/* ── SYNC STATUS ── */
+.sync-status{font-size:11px;font-family:'DM Mono',monospace;padding:7px 14px;border-radius:8px;}
+.sync-ok{background:#e8f4eb;color:#1a7a3c;}
+.sync-fail{background:#fdecea;color:#d84c3b;}
+/* ── WARNING POPUP ── */
+#warning-overlay{display:none;position:fixed;inset:0;background:rgba(10,14,28,.78);z-index:9999;align-items:center;justify-content:center;}
+#warning-overlay.show{display:flex;}
+.warning-box{background:#fff;border-radius:14px;padding:28px 32px;max-width:420px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);}
+.warning-icon{font-size:36px;margin-bottom:12px;}
+.warning-title{font-size:17px;font-weight:700;color:#1a2340;margin-bottom:8px;}
+.warning-msg{font-size:13px;color:#5a6178;line-height:1.6;margin-bottom:6px;}
+.warning-count{font-size:12px;color:#d84c3b;font-family:'DM Mono',monospace;margin-bottom:18px;}
+.warning-btn{background:#1a2340;color:#fff;border:none;border-radius:8px;padding:10px 28px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Sora',sans-serif;}
+/* ── ALERT MODAL ── */
+#alert-overlay{display:none;position:fixed;inset:0;background:rgba(10,14,28,.82);z-index:10000;align-items:center;justify-content:center;}
+#alert-overlay.show{display:flex;}
+.alert-box{background:#fff;border-radius:14px;padding:28px 32px;max-width:400px;width:90%;text-align:center;}
+.alert-box p{font-size:14px;color:#1a2340;line-height:1.6;margin-bottom:18px;}
+.alert-btn{background:#d84c3b;color:#fff;border:none;border-radius:8px;padding:10px 28px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Sora',sans-serif;}
+/* ── RESULT CARDS ── */
+.vio-card{background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:18px;}
+.vio-card h3{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#d84c3b;font-family:'DM Mono',monospace;margin-bottom:12px;}
+.analysis-card{background:#fff;border:1px solid #dde1ea;border-radius:12px;padding:18px;}
+.analysis-card h3{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#8892a4;font-family:'DM Mono',monospace;margin-bottom:12px;}
+.analysis-card p{font-size:13px;color:#5a6178;line-height:1.65;margin-bottom:8px;}
+/* ── DISABLE SELECTION ── */
+body{user-select:none;-webkit-user-select:none;-moz-user-select:none;}
+
+.rc{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px;}
+.rc h3{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);font-family:'DM Mono',monospace;margin-bottom:12px;}
+.rc-row{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:0.5px solid var(--border);}
+.rc-row:last-child{border-bottom:none;font-weight:600;color:var(--navy);font-size:14px;padding-top:8px;}
+
+/* ── WATERMARK ── */
+.wm-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+.wm-row {
+  display: flex;
+  white-space: nowrap;
+  opacity: 0.055;
+  gap: 80px;
+  margin-bottom: 90px;
+  transform: rotate(-30deg);
+  transform-origin: left center;
+}
+.wm-row span {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1a2340;
+  font-family: 'Sora', sans-serif;
+  letter-spacing: 0.06em;
+  user-select: none;
+}
+#screen-exam::after {
+  content: "SPACEMAN ACADEMY · spacemanacademy.com · CONFIDENTIAL";
+  position: fixed;
+  bottom: 8px;
+  right: 14px;
+  font-size: 10px;
+  color: rgba(26,35,64,0.22);
+  pointer-events: none;
+  z-index: 3;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.06em;
+  user-select: none;
+}
+
+
+/* ── ANSWER REVIEW PANEL ── */
+#review-section {
+  margin-top: 40px;
+  border-top: 2px solid var(--amber);
+  padding-top: 32px;
+}
+.rv-header {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 8px;
+}
+.rv-subhdr {
+  font-size: 13px;
+  color: var(--txt2);
+  margin-bottom: 28px;
+  font-family: 'DM Mono', monospace;
+}
+.rv-section-hdr {
+  background: var(--navy2);
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  padding: 10px 16px;
+  border-radius: 8px;
+  margin: 24px 0 12px;
+  font-family: 'DM Mono', monospace;
+}
+.rv-card {
+  background: #fff;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+  border-left: 5px solid var(--border);
+}
+.rv-card.rv-correct  { border-left-color: var(--green); }
+.rv-card.rv-wrong    { border-left-color: var(--red); }
+.rv-card.rv-skipped  { border-left-color: #aab0c0; }
+.rv-q-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.rv-qnum {
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  color: var(--txt3);
+  letter-spacing: .06em;
+}
+.rv-status {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.rv-correct .rv-status  { background: #e6f4ec; color: var(--green); }
+.rv-wrong   .rv-status  { background: #fdecea; color: var(--red); }
+.rv-skipped .rv-status  { background: #f0f1f3; color: var(--txt3); }
+.rv-q-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--navy);
+  line-height: 1.6;
+  margin-bottom: 14px;
+  white-space: pre-line;
+}
+.rv-opts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.rv-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  color: var(--txt2);
+}
+.rv-opt-correct {
+  background: #e6f4ec;
+  border-color: var(--green);
+  color: var(--green);
+  font-weight: 600;
+}
+.rv-opt-selected-wrong {
+  background: #fdecea;
+  border-color: var(--red);
+  color: var(--red);
+  font-weight: 600;
+}
+.rv-opt-selected-right {
+  background: #e6f4ec;
+  border-color: var(--green);
+  color: var(--green);
+  font-weight: 700;
+}
+.rv-opt-key {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 18px;
+}
+.rv-explanation {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-top: 4px;
+}
+.rv-exp-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 6px;
+  letter-spacing: .04em;
+}
+.rv-exp-body {
+  font-size: 13px;
+  color: var(--txt);
+  line-height: 1.65;
+  margin-bottom: 10px;
+}
+.rv-why-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--txt2);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 5px;
+  letter-spacing: .04em;
+}
+.rv-why-body {
+  font-size: 13px;
+  color: var(--txt2);
+  line-height: 1.65;
+}
+
+
+.qbtn-move {
+  background: var(--amber);
+  color: var(--navy2);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.qbtn-move:hover {
+  background: var(--amber2);
+  transform: translateY(-1px);
+}
+
+</style>
+</head>
+<body>
+
+
+<!-- ═══════════ LOGIN SCREEN ═══════════ -->
+<div id="screen-login" class="screen active">
+  <div class="login-brand">Spaceman Academy for Life Sciences</div>
+  <div class="login-title">Super Continent Test 6<br>System Physiology: Plant</div>
+  <div class="login-sub">2026 Batch &nbsp;·&nbsp; Secure Exam Portal</div>
+  <div class="login-card">
+    <h2>Candidate Login</h2>
+    <div class="lfield">
+      <label>FULL NAME</label>
+      <input type="text" id="inp-name" placeholder="Enter your full name" autocomplete="off">
+    </div>
+    <div class="lfield">
+      <label>TEST CODE</label>
+      <input type="text" id="inp-code" placeholder="Enter your test code" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="login-err" id="login-err"></div>
+    <button class="login-btn" onclick="doLogin()">Verify &amp; Continue →</button>
+  </div>
+</div>
+
+<!-- LANDING -->
+<div id="screen-landing" style="display:none;flex-direction:column;align-items:center;justify-content:center;">
+  <div class="brand-logo">Spaceman Academy for Life Sciences</div>
+  <div class="landing-welcome" id="welcome-name"></div>
+  <div class="landing-title">Super Continent Test 6<br>System Physiology: Plant</div>
+  <div class="landing-sub">70 Questions &nbsp;·&nbsp; 50 Minutes &nbsp;·&nbsp; System Physiology: Plant</div>
+  <div class="info-cards">
+    <div class="ic"><div class="ic-val">35</div><div class="ic-lbl">Part B Questions</div></div>
+    <div class="ic"><div class="ic-val">35</div><div class="ic-lbl">Part C Questions</div></div>
+    <div class="ic"><div class="ic-val">170</div><div class="ic-lbl">Max Score</div></div>
+    <div class="ic"><div class="ic-val">50</div><div class="ic-lbl">Minutes</div></div>
+  </div>
+  <div class="instructions">
+    <h3>Instructions</h3>
+    <div class="inst-row"><div class="inst-dot"></div><div class="inst-row"><div class="inst-dot"></div><span>Part B: +2 for correct, −0.5 for wrong. Attempt any 35 out of 50.</span></div>
+    <div class="inst-row"><div class="inst-dot"></div><span>Part C: +4 for correct, −1 for wrong. Attempt any 25 out of 75.</span></div>
+    <div class="inst-row"><div class="inst-dot"></div><span>Use "Mark for Review" to flag questions. Navigate freely between all sections.</span></div>
+    <div class="inst-row"><div class="inst-dot"></div><span>Timer runs for 50 minutes. Test auto-submits at 0:00. Click Submit to end the test at any time.</span></div>
+  </div>
+  <button class="start-btn" onclick="startExam()">Start Test →</button>
+</div>
+</div>
+
+<!-- EXAM -->
+<div id="screen-exam">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="tb-brand">Spaceman Academy</div>
+        <div class="tb-exam">Super Continent Test 6 — System Physiology: Plant</div>
+      </div>
+      <div class="tb-cand" id="tb-cand"></div>
+    </div>
+    <div class="timer-wrap">
+      <div class="vio-badge" id="vio-badge">Violations: 0</div>
+      <div class="timer-lbl">Time Left</div>
+      <div class="timer-box" id="timer">03:00:00</div>
+    </div>
+  </div>
+  <div class="pbar-wrap"><div class="pbar" id="pbar" style="width:0%"></div></div>
+  <div class="stabs" id="stabs">
+    <div class="stab active" onclick="switchSection(0)" id="tab0">
+      Part B <span class="stab-badge">35Q · +2/−0.5</span>
+    </div>
+    <div class="stab" onclick="switchSection(1)" id="tab1">
+      Part C <span class="stab-badge">35Q · +4/−1</span>
+    </div>
+  </div>
+  <div class="exam-main">
+    <div class="qpanel" id="qpanel"></div>
+    <div class="sidebar">
+      <div class="sb-section">
+        <div class="sb-title">Overall Progress</div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-num" id="st-ans" style="color:var(--green)">0</div><div class="stat-lbl">Answered</div></div>
+          <div class="stat-box"><div class="stat-num" id="st-una" style="color:var(--red)">70</div><div class="stat-lbl">Not Ans.</div></div>
+          <div class="stat-box"><div class="stat-num" id="st-mrk" style="color:var(--purple)">0</div><div class="stat-lbl">Marked</div></div>
+          <div class="stat-box"><div class="stat-num" id="st-unv" style="color:var(--txt3)">145</div><div class="stat-lbl">Not Visit.</div></div>
+        </div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-title">Attempt Limits</div>
+        <div class="attempt-bars" id="attempt-bars"></div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-title">Legend</div>
+        <div class="legend">
+          <div class="leg-row"><div class="leg-dot" style="background:var(--green)"></div>Answered</div>
+          <div class="leg-row"><div class="leg-dot" style="background:var(--purple)"></div>Marked for review</div>
+          <div class="leg-row"><div class="leg-dot" style="background:#fff;border:1px solid var(--border)"></div>Not answered</div>
+          <div class="leg-row"><div class="leg-dot" style="background:#e8eaf0"></div>Not visited</div>
+          <div class="leg-row"><div class="leg-dot" style="background:var(--navy)"></div>Current</div>
+        </div>
+      </div>
+      <div class="sb-section">
+        <div class="sb-title" id="palette-title">Palette — Part B</div>
+        <div class="palette-grid" id="palette"></div>
+      </div>
+      <button class="submit-btn" onclick="confirmSubmit()">Submit Full Test</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="screen-result">
+  <div class="result-header">
+    <div>
+      <h1>Super Continent Test 6 — System Physiology: Plant Result</h1>
+      <p id="result-meta">CSIR NET Life Sciences · Spaceman Academy 2026 Batch</p>
+    </div>
+    <div style="font-family:'DM Mono',monospace;font-size:12px;color:rgba(255,255,255,.5)" id="result-time"></div>
+  </div>
+  <div class="result-body">
+    <div class="score-hero" id="score-hero"></div>
+    <div class="section-results" id="section-results"></div>
+    <div class="vio-card" id="vio-results"></div>
+    <div class="analysis-card" id="analysis-card"></div>
+    <div id="sync-status" class="sync-status" style="display:none"></div>
+    <div style="padding:8px 0;">
+      <button onclick="downloadReport()" style="background:#1a2340;color:#fff;border:none;border-radius:8px;padding:12px 28px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Sora',sans-serif;">⬇ Download Report</button>
+    <button onclick="downloadExplanations()" style="margin-left:10px;background:#1a7a3c;color:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;font-family:'Sora',sans-serif;font-size:13px;font-weight:600;">⬇ Download Q&amp;A with Explanations</button>
+    </div>
+  </div>
+
+
+<!-- ANSWER REVIEW -->
+  <div id="review-section" style="max-width:900px;margin:0 auto;padding:0 20px 60px;">
+    <div class="rv-header">Complete Answer Review</div>
+    <div class="rv-subhdr">All 70 questions — your answers, correct answers, and full explanations</div>
+    <div id="review-container"></div>
+  </div>
+
+<script>
+// ── TEST EXPIRY — blocks access after 24 hours ──────────────
+const TEST_EXPIRY_MS = 1779016078576; // 17 May 2026 11:07 UTC
+
+function checkExpiry() {
+  if (Date.now() > TEST_EXPIRY_MS) {
+    document.body.innerHTML = `
+      <div style="min-height:100vh;background:#0f1628;display:flex;align-items:center;
+        justify-content:center;flex-direction:column;gap:20px;padding:40px;text-align:center;">
+        <div style="font-size:11px;letter-spacing:.18em;color:#e8c34a;
+          font-family:'DM Mono',monospace;opacity:.8;">SPACEMAN ACADEMY FOR LIFE SCIENCES</div>
+        <div style="font-size:28px;font-weight:700;color:#fff;line-height:1.3;">
+          This test has expired</div>
+        <div style="font-size:14px;color:rgba(255,255,255,.5);font-family:'DM Mono',monospace;">
+          Super Continent Test 6 — System Physiology: Plant<br>
+          Access window closed on 17 May 2026 11:07 UTC</div>
+        <div style="font-size:13px;color:rgba(255,255,255,.35);margin-top:8px;">
+          Contact Spaceman Academy for the next test series.</div>
+      </div>`;
+    return false;
+  }
+  return true;
+}
+
+// Check on load — if expired, checkExpiry() replaces body and stops here
+checkExpiry();
+
+
+// ═══════════════════════════════════════════════════════
+// CANDIDATE STATE
+// ═══════════════════════════════════════════════════════
+let examEndTime = null;
+let candidateName = "";
+let candidateCode = "";
+
+// One submission per code — stored in localStorage
+// ADMIN code "SPACEMAN2026" is exempt and can be used unlimited times
+const ADMIN_CODE = "SPACEMAN2026";
+
+function isAdminCode(code) {
+  return code === ADMIN_CODE;
+}
+
+function isCodeUsed(code) {
+  if (isAdminCode(code)) return false; // Admin always allowed
+  try {
+    const used = JSON.parse(localStorage.getItem("sct_used_codes_t6") || "[]");
+    return used.includes(code);
+  } catch(e) { return false; }
+}
+
+function markCodeUsed(code) {
+  if (isAdminCode(code)) return; // Don't mark admin code as used
+  try {
+    const used = JSON.parse(localStorage.getItem("sct_used_codes_t6") || "[]");
+    if (!used.includes(code)) { used.push(code); localStorage.setItem("sct_used_codes_t6", JSON.stringify(used)); }
+  } catch(e) {}
+}
+
+// Violation tracking
+let violationCount = 0;
+let monitorData = { tabSwitch:0, blur:0, devtools:0, printScreen:0, copy:0 };
+let warningQueue = [];
+let warningOpen = false;
+
+// Attempt limits per section
+const MAX_ATTEMPTS = [15, 35, 25]; // Part A, B, C
+
+// ─── LOGIN ───
+function doLogin() {
+  const name = document.getElementById('inp-name').value.trim();
+  const code = document.getElementById('inp-code').value.trim();
+  const errEl = document.getElementById('login-err');
+  if (!name) { errEl.textContent = "Please enter your full name."; return; }
+  if (!code) { errEl.textContent = "Please enter your test code."; return; }
+  // ADMIN_CODE bypasses testCodes.js validation
+  if (code !== ADMIN_CODE) {
+    const validCodes = (typeof VALID_CODES !== 'undefined') ? VALID_CODES : [];
+    if (validCodes.length > 0 && !validCodes.includes(code)) {
+      errEl.textContent = "Invalid test code. Please check and try again.";
+      return;
+    }
+  }
+  if (isCodeUsed(code)) {
+    errEl.textContent = "This test code has already been used. Each code allows only one submission.";
+    return;
+  }
+  candidateName = name;
+  candidateCode = code;
+  errEl.textContent = "";
+  const wnEl=document.getElementById('welcome-name'); if(wnEl) wnEl.textContent = 'Welcome, ' + name + ' ✦';
+  document.getElementById('screen-login').style.display = 'none';
+  document.getElementById('screen-landing').style.display = 'flex';
+}
+
+// ─── MONITORING ───
+const VIOLATION_MESSAGES = {
+  tabSwitch:   { icon:"🔄", title:"Tab Switch Detected", msg:"You switched tabs. This activity is recorded." },
+  blur:        { icon:"👁", title:"Window Focus Lost", msg:"You moved away from the test window. This activity is recorded." },
+  copy:        { icon:"🚫", title:"Copy Attempt Blocked", msg:"Copying is not allowed during the exam. This attempt has been logged." },
+  printScreen: { icon:"📸", title:"Screenshot Attempt Detected", msg:"Screenshot attempt detected. This is monitored and recorded." },
+  devtools:    { icon:"🔧", title:"Developer Tools Detected", msg:"Developer tools usage detected. This is a serious violation." }
+};
+
+function triggerViolation(type) {
+  const examEl = document.getElementById('screen-exam');
+  const examActive = examEl && (examEl.classList.contains('active') || examEl.style.display === 'flex');
+  if (!examActive) return;
+  violationCount++;
+  monitorData[type]++;
+  const badge = document.getElementById('vio-badge');
+  if (badge) { badge.textContent = 'Violations: ' + violationCount; badge.className = 'vio-badge' + (violationCount >= 2 ? ' warn' : ''); }
+  const info = VIOLATION_MESSAGES[type] || VIOLATION_MESSAGES.blur;
+  showWarningPopup(info, violationCount);
+}
+
+function showWarningPopup(info, count) {
+  if (warningOpen) { warningQueue.push({info, count}); return; }
+  warningOpen = true;
+  const wi=document.getElementById('warn-icon'); if(!wi) return; wi.textContent = info.icon;
+  document.getElementById('warn-title').textContent = info.title;
+  document.getElementById('warn-msg').textContent = info.msg;
+  const cm = "Violation " + count + " recorded. All activity is monitored and reported.";
+  document.getElementById('warn-count').textContent = cm;
+  document.getElementById('warning-overlay').classList.add('show');
+}
+
+function closeWarning() {
+  document.getElementById('warning-overlay').classList.remove('show');
+  warningOpen = false;
+  // Violations are logged and warned — no auto-submit
+  if (warningQueue.length > 0) { const next = warningQueue.shift(); setTimeout(() => showWarningPopup(next.info, next.count), 300); }
+}
+
+function showAlertModal(msg) { document.getElementById('alert-msg').textContent = msg; document.getElementById('alert-overlay').classList.add('show'); }
+function closeAlert() { document.getElementById('alert-overlay').classList.remove('show'); }
+
+function initMonitoring() {
+  document.addEventListener("visibilitychange", () => { if (document.hidden) triggerViolation("tabSwitch"); });
+  window.addEventListener("blur", () => { triggerViolation("blur"); });
+  document.addEventListener("copy", e => { e.preventDefault(); triggerViolation("copy"); });
+  document.addEventListener("paste", e => { e.preventDefault(); triggerViolation("copy"); });
+  document.addEventListener("cut", e => { e.preventDefault(); triggerViolation("copy"); });
+  document.addEventListener("contextmenu", e => e.preventDefault());
+  document.addEventListener("dragstart", e => e.preventDefault());
+  document.addEventListener("keydown", e => {
+    if (e.key === "PrintScreen") { e.preventDefault(); triggerViolation("printScreen"); }
+    if (e.key === "F12" || (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "J")) || (e.ctrlKey && e.key === "u")) { e.preventDefault(); triggerViolation("devtools"); }
+  });
+  setInterval(() => {
+    if (window.outerWidth - window.innerWidth > 160 || window.outerHeight - window.innerHeight > 160) triggerViolation("devtools");
+  }, 2000);
+}
+
+// ─── ATTEMPT LIMITS ───
+function getAttemptCount(si) { return states[si].filter(s => s.sel !== null).length; }
+function isAtLimit(si) { return getAttemptCount(si) >= SECTIONS[si].maxAttempt; }
+
+function updateAttemptBars() {
+  const el = document.getElementById('attempt-bars');
+  if (!el) return;
+  el.innerHTML = SECTIONS.map((sec, si) => {
+    const count = getAttemptCount(si);
+    const pct = Math.round(count / sec.maxAttempt * 100);
+    const full = count >= sec.maxAttempt;
+    return '<div class="ab-row"><div class="ab-label"><span>' + sec.name + '</span><span>' + count + '/' + sec.maxAttempt + '</span></div><div class="ab-track"><div class="ab-fill' + (full ? ' full' : '') + '" style="width:' + Math.min(pct,100) + '%"></div></div></div>';
+  }).join('');
+}
+
+// ─── RESULT EXTRAS: violations + analysis + download ───
+function buildVioCard() {
+  const el = document.getElementById('vio-results');
+  if (!el) return;
+  el.innerHTML = '<h3>Integrity Monitoring Report</h3>' +
+    '<div class="rc-row"><span>Total Violations</span><span style="color:#d84c3b;font-weight:600">' + violationCount + '</span></div>' +
+    '<div class="rc-row"><span>Tab Switches</span><span>' + monitorData.tabSwitch + '</span></div>' +
+    '<div class="rc-row"><span>Window Blur</span><span>' + monitorData.blur + '</span></div>' +
+    '<div class="rc-row"><span>Copy Attempts</span><span>' + monitorData.copy + '</span></div>' +
+    '<div class="rc-row"><span>Screenshot Attempts</span><span>' + monitorData.printScreen + '</span></div>' +
+    '<div class="rc-row" style="border:none"><span>DevTools Detected</span><span>' + monitorData.devtools + '</span></div>';
+}
+
+function buildAnalysisCard(secData, totalScore) {
+  const el = document.getElementById('analysis-card');
+  if (!el) return;
+  const weak = secData.reduce((a,b) => (a.score/a.max < b.score/b.max ? a : b));
+  const strong = secData.reduce((a,b) => (a.score/a.max > b.score/b.max ? a : b));
+  const pct = Math.round(totalScore/200*100);
+  const grade = pct>=80?"Excellent":pct>=60?"Good":pct>=40?"Average":"Needs Improvement";
+  el.innerHTML = '<h3>Performance Analysis</h3>' +
+    '<p><strong>Overall Grade: ' + grade + '</strong> — You scored ' + totalScore + '/200 (' + pct + '% of maximum).</p>' +
+    '<p><strong>Strongest Section:</strong> ' + strong.name + ' — Maintain this advantage.</p>' +
+    '<p><strong>Weakest Section:</strong> ' + weak.name + ' — Dedicate more revision time here. Review Lehninger for Biochemistry, Alberts for Cell Biology, and PYQs for Ecology topics.</p>' +
+    (violationCount > 0 ? '<p><strong>Integrity Note:</strong> ' + violationCount + ' violation(s) recorded. Practice in a distraction-free environment.</p>' : '<p><strong>Integrity:</strong> Clean attempt — no violations recorded. ✓</p>');
+}
+
+
+function downloadExplanations(){
+  let out = '';
+  out += 'SUPER CONTINENT TEST 6 — SYSTEM PHYSIOLOGY: PLANT\n';
+  out += 'Answer Key with Explanations\n';
+  out += 'Spaceman Academy for Life Sciences | spacemanacademy.com\n';
+  out += '='.repeat(65) + '\n\n';
+
+  SECTIONS.forEach((sec, si) => {
+    out += sec.name.toUpperCase() + ' — ' + sec.qs.length + ' QUESTIONS\n';
+    out += '-'.repeat(65) + '\n\n';
+    sec.qs.forEach((q, qi) => {
+      const st = states[si][qi];
+      const sel = st.sel;
+      const correct = q.a;
+      const labels = ['A','B','C','D'];
+      const isCorrect = sel === correct;
+      const isSkipped = sel === null;
+
+      out += `Q${qi + 1}. `;
+      // First line of question only (up to 100 chars)
+      const firstLine = q.t.split('\n')[0];
+      out += (firstLine.length > 100 ? firstLine.slice(0,100)+'...' : firstLine) + '\n';
+
+      // Show all options
+      q.o.forEach((opt, oi) => {
+        const marker = oi === correct ? '✓' : (oi === sel && sel !== correct ? '✗' : ' ');
+        out += `  [${marker}] ${labels[oi]}. ${opt}\n`;
+      });
+
+      out += `\nCorrect Answer: ${labels[correct]}\n`;
+      out += `Your Answer: ${isSkipped ? 'Not Attempted' : labels[sel] + (isCorrect ? ' ✓ Correct' : ' ✗ Wrong')}\n`;
+      out += `\nExplanation:\n${q.exp}\n`;
+      out += `\nWhy other options are wrong:\n${q.why}\n`;
+      out += '\n' + '-'.repeat(65) + '\n\n';
+    });
+  });
+
+  // Score summary at top
+  let score = 0, attempted = 0, correct = 0, wrong = 0;
+  SECTIONS.forEach((sec, si) => {
+    sec.qs.forEach((q, qi) => {
+      const s = states[si][qi];
+      if (s.sel === null) return;
+      attempted++;
+      if (s.sel === q.a) { score += sec.qmark; correct++; }
+      else { score -= sec.neg; wrong++; }
+    });
+  });
+
+  const summary = 'SCORE SUMMARY\n' + '='.repeat(65) + '\n' +
+    'Score: ' + score.toFixed(1) + ' | Attempted: ' + attempted +
+    ' | Correct: ' + correct + ' | Wrong: ' + wrong + '\n' +
+    '='.repeat(65) + '\n\n';
+  out = summary + out;
+
+  const blob = new Blob([out], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'SCT6_PlantPhysiology_Explanations.txt';
+  a.click();
+}
+
+function downloadReport() {
+  let c=0,w=0,sk=0,atm=0,sc=0;
+  const secRows = SECTIONS.map((sec,si) => {
+    let sc2=0,c2=0,w2=0,sk2=0;
+    sec.qs.forEach((q,qi) => {
+      const s=states[si][qi];
+      if(s.sel===null){sk2++;return;}
+      atm++;
+      if(s.sel===q.a){c2++;sc2+=sec.qmark;}else{w2++;sc2-=sec.neg;}
+    });
+    c+=c2;w+=w2;sk+=sk2;sc+=sc2;
+    return sec.name+': Correct='+c2+', Wrong='+w2+', Skip='+sk2+', Score='+sc2.toFixed(2);
+  });
+  const pct=Math.round(sc/200*100);
+  const now=new Date().toLocaleString('en-IN');
+  const report = [
+    '========================================',
+    '  SUPER CONTINENT TEST — CSIR NET',
+    '  Spaceman Academy for Life Sciences',
+    '========================================',
+    '',
+    'Candidate : '+candidateName,
+    'Test Code : '+candidateCode,
+    'Date/Time : '+now,
+    '',
+    '─── SCORE SUMMARY ───',
+    'Total Score  : '+sc.toFixed(2)+' / 200 ('+pct+'%)',
+    'Attempted    : '+atm+' / 145',
+    'Correct      : '+c,
+    'Wrong        : '+w,
+    'Skipped      : '+(145-atm),
+    '',
+    '─── SECTION BREAKDOWN ───',
+    ...secRows,
+    '',
+    '─── INTEGRITY MONITORING ───',
+    'Total Violations  : '+violationCount,
+    'Tab Switches      : '+monitorData.tabSwitch,
+    'Window Blur       : '+monitorData.blur,
+    'Copy Attempts     : '+monitorData.copy,
+    'Screenshot        : '+monitorData.printScreen,
+    'DevTools          : '+monitorData.devtools,
+    '',
+    '========================================',
+    '  spacemanacademy.com | Chennai',
+    '========================================'
+  ].join('\n');
+  const blob = new Blob([report], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download='SCT_'+candidateName.replace(/\s+/g,'_')+'_'+candidateCode+'.txt';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+// ─── GOOGLE SHEETS SYNC ───
+function sendToSheet(secData, totalScore, totalCorrect, totalWrong, totalAttempted) {
+  const WEB_APP_URL = "YOUR_WEB_APP_URL";
+  const syncEl = document.getElementById('sync-status');
+
+  if (WEB_APP_URL === "YOUR_WEB_APP_URL") {
+    if(syncEl){syncEl.style.display='block';syncEl.className='sync-status sync-fail';syncEl.textContent='⚠ Sheet URL not configured yet';}
+    return;
+  }
+
+  // Build payload
+  const payload = {
+    name: candidateName,
+    testCode: candidateCode,
+    totalScore: totalScore,
+    partA_score: secData[0].score,
+    partB_score: secData[1].score,
+    partC_score: secData[2].score,
+    attempted_total: totalAttempted,
+    correct_total: totalCorrect,
+    wrong_total: totalWrong,
+    violationCount: violationCount,
+    monitor: monitorData
+  };
+
+  // Use URLSearchParams — works with no-cors and Apps Script reads it via e.parameter
+  const formData = new URLSearchParams();
+  formData.append('data', JSON.stringify(payload));
+
+  fetch(WEB_APP_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: formData.toString()
+  })
+  .then(() => {
+    // no-cors always returns opaque response — assume success if no network error
+    if(syncEl){syncEl.style.display='block';syncEl.className='sync-status sync-ok';syncEl.textContent='✓ Result synced to Google Sheets';}
+  })
+  .catch(() => {
+    if(syncEl){syncEl.style.display='block';syncEl.className='sync-status sync-fail';syncEl.textContent='✗ Sync failed — check network';}
+  });
+}
+
+// ─── ENTER KEY LOGIN ───
+document.addEventListener('DOMContentLoaded', () => {
+  const nameInp = document.getElementById('inp-name');
+  const codeInp = document.getElementById('inp-code');
+  if(nameInp) nameInp.addEventListener('keydown', e => { if(e.key==='Enter') codeInp && codeInp.focus(); });
+  if(codeInp) codeInp.addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+});
+
+// ══════════════════════════════════════════
+// QUESTION DATA
+// ══════════════════════════════════════════
+const SECTIONS = [
+  {
+    name:"Part B", qmark:2, neg:0.5, maxAttempt:35, max:70,
+    qs:[
+      {t:"Which of the following is INCORRECT regarding the Z-scheme of photosynthesis?",o:["P680 is the reaction centre of PSII and gets oxidized upon light absorption","Plastocyanin transfers electrons from the cytochrome b6f complex to PSI","Ferredoxin directly reduces NADP⁺ to NADPH without any enzyme","The oxygen-evolving complex (OEC) uses Mn clusters to oxidize water"],a:2,exp:"Ferredoxin reduces NADP⁺ via the enzyme Ferredoxin-NADP⁺ reductase (FNR) — it does NOT directly reduce NADP⁺.",why:"A: Correct — P680 is oxidized (P680⁺) after donating electrons. B: Correct — Plastocyanin is a copper-containing carrier between Cyt b6f and PSI. D: Correct — Mn₄CaO₅ cluster in OEC oxidizes water."},
+      {t:"In C4 plants, which enzyme is responsible for the initial fixation of CO₂ in mesophyll cells?",o:["RuBisCO","PEP carboxylase","NADP-malate dehydrogenase","Pyruvate orthophosphate dikinase (PPDK)"],a:1,exp:"In C4 plants, PEP carboxylase (PEPC) fixes CO₂ onto PEP to form oxaloacetate (OAA) in mesophyll cells. RuBisCO acts only in bundle sheath cells.",why:"A: RuBisCO operates in bundle sheath cells in C4 plants. C: NADP-MDH converts OAA to malate — it does not fix CO₂. D: PPDK regenerates PEP from pyruvate but does not fix CO₂."},
+      {t:"Which of the following statements about CAM plants is INCORRECT?",o:["Stomata open at night to fix CO₂ as malic acid stored in vacuoles","Decarboxylation of malate occurs during the day to release CO₂ for RuBisCO","CAM plants have higher water-use efficiency than C3 and C4 plants","CO₂ is primarily fixed by RuBisCO at night in CAM plants"],a:3,exp:"At night, CO₂ is fixed by PEP carboxylase, not RuBisCO. RuBisCO functions during the day when stomata are closed and malate is decarboxylated to release CO₂.",why:"A: Correct — stomatal opening at night is the hallmark of CAM. B: Correct — daytime decarboxylation feeds CO₂ to RuBisCO. C: Correct — CAM has highest WUE due to nocturnal stomatal opening."},
+      {t:"The alternative oxidase (AOX) in plant mitochondria:",o:["Pumps protons across the inner mitochondrial membrane","Transfers electrons from ubiquinol directly to oxygen, bypassing Complexes III and IV","Generates more ATP per oxygen consumed than the cytochrome pathway","Is inhibited by salicylhydroxamic acid (SHAM) and cyanide both"],a:1,exp:"AOX accepts electrons from ubiquinol and reduces O₂ to water, bypassing Complexes III and IV. It does NOT pump protons, so less ATP is produced. SHAM inhibits AOX; cyanide inhibits Complex IV (cytochrome pathway), NOT AOX.",why:"A: AOX is non-proton-pumping. C: AOX is less efficient in ATP generation. D: SHAM inhibits AOX; cyanide does NOT inhibit AOX — it inhibits the cytochrome pathway (Complex IV)."},
+      {t:"Which of the following correctly describes the Cohesion-Tension theory of water transport?",o:["Water moves through phloem driven by cohesion forces between water molecules","Negative pressure (tension) generated by transpiration pulls water up through xylem","Aquaporins are required to create tension in xylem vessels","Root pressure is the primary driving force for tall trees"],a:1,exp:"The Cohesion-Tension theory explains that transpiration at leaf surfaces creates tension (negative pressure) that pulls water up the continuous water column in xylem, held together by cohesion.",why:"A: Phloem transport is pressure flow (Münch hypothesis), not cohesion-tension. C: Aquaporins facilitate water movement but do not generate tension. D: Root pressure is insufficient for tall trees."},
+      {t:"In the GS-GOGAT pathway of nitrogen assimilation:",o:["Glutamine synthetase (GS) incorporates NH₄⁺ into glutamate to form glutamine","GOGAT transfers the amide group of glutamine to α-ketoglutarate forming two glutamate molecules","GS requires NADH as a cofactor and GOGAT requires ATP","Both GS and GOGAT reactions are reversible under normal physiological conditions"],a:1,exp:"GOGAT (glutamate synthase) transfers the amido group from glutamine to α-ketoglutarate (2-oxoglutarate), generating two glutamate molecules. One is used again by GS.",why:"C: GS uses ATP; GOGAT uses reduced ferredoxin or NADH — cofactor assignment is reversed in that option. D: GS reaction is essentially irreversible (consumes ATP)."},
+      {t:"Phytochrome exists in two interconvertible forms. Which statement is INCORRECT?",o:["Pr absorbs red light (~660 nm) and converts to Pfr","Pfr is the biologically active form that promotes seed germination and flowering in LDP","Far-red light (~730 nm) converts Pfr back to Pr","Pfr is stable in darkness and does not revert to Pr"],a:3,exp:"Pfr reverts to Pr in darkness through a process called dark reversion. This is critical in night-length measurement in photoperiodism.",why:"A: Correct — Pr → Pfr upon red light absorption. B: Correct — Pfr is active and promotes germination; in LDP it promotes flowering. C: Correct — far-red light reverses photoconversion."},
+      {t:"Which of the following is the correct sequence of events in stomatal opening?",o:["Blue light → phototropin activation → H⁺-ATPase activation → K⁺ influx → water influx → stomatal opening","Blue light → cryptochrome activation → K⁺ influx → stomatal opening","Red light → phytochrome activation → H⁺-ATPase → Cl⁻ efflux → stomatal opening","ABA → H⁺-ATPase activation → K⁺ influx → stomatal opening"],a:0,exp:"Blue light activates phototropins (phot1/phot2) → stimulate plasma membrane H⁺-ATPase → hyperpolarization → K⁺ influx via KAT channels → osmotic water uptake → stomata open.",why:"B: Cryptochromes may play a role but phototropins are primary. C: Red light acts via chloroplast-mediated signals. D: ABA causes stomatal CLOSURE, not opening; ABA inhibits H⁺-ATPase."},
+      {t:"Match the following plant hormones with their primary biosynthetic precursors:\nP. Auxin (IAA) | Q. Ethylene | R. Gibberellin | S. ABA\n1. Mevalonate/MEP pathway | 2. Tryptophan | 3. SAM | 4. Carotenoid cleavage (xanthoxin)",o:["P-2, Q-3, R-1, S-4","P-3, Q-2, R-4, S-1","P-2, Q-1, R-3, S-4","P-1, Q-3, R-2, S-4"],a:0,exp:"IAA ← Tryptophan (P-2); Ethylene ← SAM via ACC (Q-3); Gibberellin ← Mevalonate/MEP (R-1); ABA ← Carotenoid cleavage (S-4).",why:"All other options incorrectly assign precursors. Ethylene biosynthesis: SAM → ACC (ACC synthase) → Ethylene (ACC oxidase). GA is a diterpene from MEP/MVA pathway. ABA is sesquiterpene from carotenoid cleavage."},
+      {t:"Which of the following statements about photorespiration is CORRECT?",o:["Photorespiration occurs exclusively in the chloroplast","The oxygenase activity of RuBisCO produces 3-PGA and 2-phosphoglycolate","Photorespiration increases photosynthetic efficiency by recycling CO₂","Glycine decarboxylation occurs in the peroxisome"],a:1,exp:"When RuBisCO acts as oxygenase, it cleaves RuBP into one molecule of 3-PGA and one of 2-phosphoglycolate. Glycine decarboxylation (releasing CO₂) occurs in the mitochondria.",why:"A: Photorespiration involves chloroplast, peroxisome, AND mitochondria. C: Photorespiration wastes fixed carbon and reduces efficiency. D: Glycine decarboxylation occurs in mitochondria, not peroxisome."},
+      {t:"Arrange the following events in the Calvin cycle in correct order:\n1. Regeneration of RuBP by phosphoribulokinase\n2. CO₂ fixation by RuBisCO onto RuBP\n3. Reduction of 3-PGA to G3P using NADPH and ATP\n4. Formation of 3-PGA from unstable 6-carbon intermediate",o:["2 → 4 → 3 → 1","2 → 3 → 4 → 1","4 → 2 → 3 → 1","1 → 2 → 4 → 3"],a:0,exp:"CO₂ + RuBP (by RuBisCO) → unstable 6C intermediate → two 3-PGA → reduced to G3P (ATP + NADPH) → RuBP regenerated by phosphoribulokinase.",why:"The cycle starts with CO₂ fixation (2), then 6C splits to 3-PGA (4), then reduction (3), then regeneration (1). All other options misorder these steps."},
+      {t:"Which of the following is INCORRECT about phloem loading?",o:["Apoplastic loading involves sucrose transporters (SUTs) at the phloem companion cell membrane","Symplastic loading occurs via plasmodesmata and is common in trees","Sucrose is the exclusive sugar transported in all angiosperm phloem","The proton gradient generated by H⁺-ATPase drives sucrose-H⁺ symport"],a:2,exp:"While sucrose is the most common phloem-mobile sugar, many plants also transport sugar alcohols (sorbitol, mannitol), raffinose family oligosaccharides, and amino acids. 'Exclusive' is incorrect.",why:"A: Correct — SUT transporters mediate apoplastic loading. B: Correct — polymer trap model explains symplastic loading. D: Correct — H⁺-ATPase establishes proton gradient for sucrose-H⁺ symporter."},
+      {t:"Nitrate reductase (NR) in plants:",o:["Is located in the thylakoid membrane and uses ferredoxin as electron donor","Reduces nitrate to nitrite using NADH/NADPH as electron donors in the cytosol","Is constitutively expressed and not regulated by nitrate availability","Directly reduces nitrite to ammonium in a single enzymatic step"],a:1,exp:"NR is a cytosolic enzyme that reduces NO₃⁻ → NO₂⁻ using NADH (or NADPH in some species). It contains FAD, heme-iron, and a molybdenum cofactor.",why:"A: NR is cytosolic; Nitrite reductase (NiR) is plastid-located. C: NR is highly regulated — induced by nitrate, light, glucose. D: NR only reduces nitrate to nitrite; nitrite → ammonium is done by nitrite reductase (NiR) in plastids."},
+      {t:"During cyclic photophosphorylation:",o:["Both PSI and PSII are involved in electron cycling","NADPH is produced but no O₂ evolution occurs","Electrons cycle from ferredoxin back to the plastoquinone pool via the cytochrome b6f complex","It produces both ATP and NADPH in equal amounts"],a:2,exp:"In cyclic electron flow, electrons from ferredoxin (at PSI) cycle back to plastoquinone → cytochrome b6f → plastocyanin → PSI, generating a proton gradient for ATP synthesis without producing NADPH or evolving O₂.",why:"A: Only PSI is involved; PSII is not part of cyclic flow. B: NADPH is NOT produced in cyclic photophosphorylation. D: Only ATP is produced; no NADPH."},
+      {t:"Which statement about ethylene biosynthesis and signaling is CORRECT?",o:["ACC synthase converts SAM to ACC, and ACC oxidase converts ACC to ethylene","Ethylene receptors are activated in the presence of ethylene, triggering the CTR1 kinase","The EIN3 transcription factor is constitutively active and ethylene inhibits it","Ethylene biosynthesis is inhibited by wounding and flooding"],a:0,exp:"SAM → ACC (by ACC synthase, rate-limiting step) → ethylene + CO₂ + HCN (by ACC oxidase, requires O₂).",why:"B: Ethylene INACTIVATES receptors, releasing inhibition of EIN2/EIN3 — CTR1 is inhibited when ethylene binds. C: EIN3 is degraded in absence of ethylene; ethylene stabilizes it. D: Wounding and flooding STIMULATE ethylene biosynthesis."},
+      {t:"The Pressure Flow (Münch) hypothesis of phloem transport predicts that:",o:["Sucrose is actively loaded into source phloem, raising osmotic pressure and driving bulk flow toward sinks","Xylem and phloem work independently with no water exchange between them","Sinks unload sucrose by active transport exclusively, maintaining the pressure gradient","Phloem transport is driven by electroosmosis across sieve plates"],a:0,exp:"Sucrose loading at sources increases solute concentration → water enters phloem osmotically → turgor pressure drives bulk flow to sinks where unloading reduces pressure.",why:"B: Xylem and phloem interact; water recycled from phloem back to xylem at source. C: Sinks can unload via both apoplastic (active) and symplastic (passive) routes. D: Electroosmosis is a discredited hypothesis."},
+      {t:"Which of the following terpenes is a sesquiterpene and functions as an important plant hormone?",o:["Geraniol","Abscisic acid","Farnesyl pyrophosphate","Phytol"],a:1,exp:"ABA is a sesquiterpene (C15) derived from carotenoid cleavage (via xanthoxin from violaxanthin). Geraniol is a monoterpene (C10); Farnesyl pyrophosphate is a sesquiterpene precursor but not a hormone; Phytol is a diterpene (C20).",why:"A: Geraniol is a monoterpene (C10). C: Farnesyl pyrophosphate is a precursor molecule, not a hormone. D: Phytol is a diterpene (C20), the side chain of chlorophyll."},
+      {t:"Rubisco activase:",o:["Directly carboxylates RuBP in the absence of CO₂","Removes inhibitory sugar phosphates from RuBisCO active sites using ATP hydrolysis","Is a constitutive enzyme not regulated by light","Functions independently of the thioredoxin system"],a:1,exp:"RuBisCO activase uses ATP hydrolysis to remove tightly bound inhibitory sugar phosphates (like CA1P and RuBP itself) from RuBisCO active sites. It is regulated by ADP/ATP ratio and the thioredoxin-ferredoxin system (light-activated).",why:"A: Activase reactivates RuBisCO by removing inhibitors, it doesn't carboxylate. C: Activase is regulated by light via ADP/ATP ratio. D: Heat-sensitive isoform of activase IS regulated by thioredoxin."},
+      {t:"Which of the following correctly describes the role of jasmonates in plant defense?",o:["Jasmonates activate SA pathway genes while suppressing JA-responsive genes","Jasmonates promote the degradation of JAZ repressors, releasing MYC2 transcription factors","Jasmonate biosynthesis begins in the mitochondria from linolenic acid","COI1 is an E3 ubiquitin ligase that stabilizes JAZ proteins in the presence of JA"],a:1,exp:"JA-Ile binds COI1-JAZ co-receptor → JAZ repressors are ubiquitinated and degraded → releases MYC2 and other transcription factors → activates defense genes.",why:"A: JA and SA pathways are often antagonistic, not cooperative. C: JA biosynthesis begins in the CHLOROPLAST from α-linolenic acid (C18:3). D: COI1 promotes JAZ DEGRADATION, not stabilization."},
+      {t:"Arrange the following in correct order of electron flow during non-cyclic photophosphorylation:\n1. Plastocyanin | 2. Ferredoxin | 3. Plastoquinone | 4. Cytochrome b6f complex",o:["3 → 4 → 1 → PSI → 2","3 → 1 → 4 → PSI → 2","4 → 3 → 1 → PSI → 2","3 → 4 → PSI → 1 → 2"],a:0,exp:"PSII → PQ (plastoquinone) → Cyt b6f → Plastocyanin → PSI → Ferredoxin → FNR → NADPH. So: 3 → 4 → 1 → PSI → 2.",why:"The electron transport chain flows from PSII to PSI in the order: plastoquinone collects electrons from PSII → Cyt b6f pumps protons → plastocyanin shuttles to PSI → ferredoxin accepts from PSI."},
+      {t:"In nitrogen fixation by free-living bacteria, which of the following is CORRECT?",o:["Nitrogenase complex is active only under high O₂ conditions","The Fe-protein transfers electrons to the MoFe protein which reduces N₂","Each N₂ molecule requires 2 ATP and 2 electrons to be reduced to 2 NH₃","Leghemoglobin is produced by free-living Rhizobium in soil to protect nitrogenase"],a:1,exp:"In nitrogenase, the Fe-protein (dinitrogenase reductase) reduces the MoFe-protein (dinitrogenase) using electrons from ferredoxin/flavodoxin → MoFe protein reduces N₂ to NH₃.",why:"A: Nitrogenase is extremely O₂-sensitive — active under anaerobic conditions. C: N₂ + 8H⁺ + 8e⁻ + 16 ATP → 2 NH₃ + H₂ (highly ATP-demanding, not 2 ATP). D: Leghemoglobin is produced in root nodules of legumes in symbiosis; not by free-living bacteria."},
+      {t:"Which of the following is INCORRECT regarding auxin transport?",o:["Polar auxin transport is driven by asymmetric localization of PIN efflux carriers","AUX1 is an auxin influx carrier and is important for root gravitropism","Auxin moves exclusively from shoot apex to root tip in a basipetal direction","NPA (1-N-naphthylphthalamic acid) inhibits auxin efflux by blocking PIN proteins"],a:2,exp:"While basipetal transport is primary, auxin also moves acropetally (toward root tip) in the root epidermis and is redistributed laterally during gravitropic responses. 'Exclusively' makes this incorrect.",why:"A: Correct — PIN protein asymmetry drives polar auxin transport. B: Correct — AUX1 enables auxin uptake; critical for gravitropic auxin redistribution in roots. D: Correct — NPA blocks PIN-mediated efflux."},
+      {t:"DELLA proteins in gibberellin signaling:",o:["Are transcriptional activators that promote GA-responsive genes","Are degraded via the ubiquitin-proteasome pathway when GA binds the GID1 receptor","Promote seed germination independently of GA","Are stabilized by GA to inhibit growth"],a:1,exp:"GA binds GID1 receptor → GA-GID1 complex interacts with DELLA proteins → DELLAs are ubiquitinated by SCF^SLY1/GID2 E3 ligase → proteasomal degradation → relief of growth repression.",why:"A: DELLAs are GROWTH REPRESSORS, not activators. C: DELLAs repress germination; their degradation (by GA) promotes germination. D: GA causes DELLA degradation, not stabilization."},
+      {t:"Which statement about aquaporins in plants is CORRECT?",o:["Aquaporins are found only in the plasma membrane and not in vacuolar membranes","TIP (tonoplast intrinsic proteins) facilitate water transport across the vacuolar membrane","Aquaporins transport water, ions, and large organic molecules equally","Mercury chloride (HgCl₂) activates aquaporins by binding their pore region"],a:1,exp:"TIPs (tonoplast intrinsic proteins) are aquaporins located in the vacuolar membrane (tonoplast) and are important for osmoregulation. PIPs (plasma membrane intrinsic proteins) are plasma membrane aquaporins.",why:"A: Aquaporins are found in plasma membrane (PIPs), tonoplast (TIPs), and other endomembranes. C: Aquaporins are selective — transport water and small uncharged molecules but NOT ions. D: HgCl₂ INHIBITS aquaporins by binding conserved cysteine residues."},
+      {t:"In the context of salt stress in plants, which of the following is CORRECT?",o:["SOS1 is a vacuolar Na⁺/H⁺ antiporter that sequesters Na⁺ into vacuoles","NHX1 antiporter sequesters Na⁺ into vacuoles using the proton gradient generated by V-ATPase","The SOS pathway is activated by high cytosolic Ca²⁺, which activates SOS3-SOS2 complex","High Na⁺ primarily affects plants through osmotic stress only, not ionic toxicity"],a:2,exp:"Salt stress increases cytosolic Ca²⁺ → activates SOS3 (CBL4) which binds SOS2 (CIPK24) kinase → activated SOS2 phosphorylates SOS1 (plasma membrane Na⁺/H⁺ antiporter) to export Na⁺.",why:"A: SOS1 is a PLASMA MEMBRANE antiporter; NHX1 is the vacuolar antiporter. D: High Na⁺ causes BOTH osmotic stress AND ionic toxicity (disruption of K⁺/Na⁺ ratio, enzyme inhibition)."},
+      {t:"Which of the following secondary metabolites is correctly matched with its biosynthetic pathway?",o:["Morphine — Shikimate pathway","Chlorogenic acid — MVA (mevalonate) pathway","β-carotene — MEP (methylerythritol phosphate) pathway","Nicotine — Fatty acid pathway"],a:2,exp:"β-carotene (a carotenoid/tetraterpenoid) is synthesized via the MEP pathway in plastids. Morphine is a benzylisoquinoline alkaloid from tyrosine; chlorogenic acid is from the shikimate/phenylpropanoid pathway; nicotine is from ornithine and nicotinic acid.",why:"A: Morphine comes from the amino acid tyrosine via alkaloid biosynthesis. B: Chlorogenic acid uses the shikimate/phenylpropanoid pathway. D: Nicotine comes from ornithine (pyrrolidine ring) + nicotinic acid."},
+      {t:"Which of the following is INCORRECT regarding heat stress response in plants?",o:["Heat shock proteins (HSPs) function as molecular chaperones to prevent protein aggregation","Heat shock transcription factors (HSFs) are activated by binding to misfolded proteins","H₂O₂ and Ca²⁺ act as secondary messengers in heat stress signaling","Small HSPs (sHSPs) in plants are exclusively located in the cytosol"],a:3,exp:"Plant small HSPs are found in multiple compartments — cytosol, ER, chloroplast, mitochondria, and even peroxisomes. They are NOT exclusively cytosolic.",why:"A: Correct — HSPs prevent protein misfolding and aggregation. B: Correct — HSFs are activated when heat-denatured proteins sequester HSP90 normally keeping HSF inactive. C: Correct — H₂O₂ and Ca²⁺ are early heat stress signals."},
+      {t:"The glyoxylate cycle in plants:",o:["Occurs in mitochondria and is important for gluconeogenesis from sugars","Involves isocitrate lyase and malate synthase and allows conversion of acetyl-CoA to succinate","Is present in all plant tissues and is most active in leaves","Produces NADPH and is the main source of reductant for lipid biosynthesis"],a:1,exp:"The glyoxylate cycle occurs in glyoxysomes (specialized peroxisomes). Isocitrate lyase cleaves isocitrate → succinate + glyoxylate; malate synthase condenses glyoxylate + acetyl-CoA → malate. Net: 2 acetyl-CoA → succinate → gluconeogenesis. Crucial in oil-storing seeds during germination.",why:"A: Glyoxylate cycle is in glyoxysomes, not mitochondria. C: It is most active in germinating oilseeds, not leaves. D: The cycle enables gluconeogenesis from fat; it doesn't primarily produce NADPH."},
+      {t:"In the context of photoprotection, which statement is CORRECT?",o:["Non-photochemical quenching (NPQ) converts excess light energy to fluorescence","PsbS protein and zeaxanthin are both required for qE (energy-dependent quenching)","Violaxanthin is the de-epoxidized form of zeaxanthin","Reactive oxygen species are completely prevented from forming under high light"],a:1,exp:"qE (the major component of NPQ) requires: (1) ΔpH across thylakoid, (2) PsbS protein (pH sensor), and (3) zeaxanthin (produced from violaxanthin de-epoxidation by VDE under low lumenal pH).",why:"A: NPQ converts excess energy to HEAT, not fluorescence. C: Zeaxanthin is the DE-EPOXIDIZED form of violaxanthin (not the other way around). D: ROS are unavoidable under excess light; plants use scavenging systems to manage them."},
+      {t:"Which of the following is TRUE about cytokinin signaling in plants?",o:["Cytokinins bind to membrane-localized receptors of the CHASE domain histidine kinase family","The cytokinin signal is transmitted via a phosphorelay from receptor to AHK to ARR","Type-A ARRs are transcriptional activators that promote cytokinin responses","Zeatin is biosynthesized exclusively in root tips and transported upward via phloem"],a:0,exp:"Cytokinins bind to AHK (Arabidopsis Histidine Kinase) receptors (AHK2, AHK3, AHK4/CRE1) which contain a CHASE domain (extracellular ligand-binding) and a histidine kinase domain.",why:"B: Phosphorelay goes: AHK → AHP → ARR (not AHK directly to ARR). C: Type-A ARRs are NEGATIVE regulators; Type-B ARRs are transcriptional activators. D: Zeatin is transported via XYLEM (not phloem) to shoots."},
+      {t:"Arrange the following events in correct order during seed germination triggered by gibberellins:\n1. GA diffuses to aleurone layer cells\n2. Starch hydrolysis in endosperm by α-amylase\n3. Embryo synthesizes GA\n4. DELLA proteins are degraded, MYB transcription factor activates α-amylase gene",o:["3 → 1 → 4 → 2","1 → 3 → 4 → 2","3 → 4 → 1 → 2","4 → 3 → 1 → 2"],a:0,exp:"Embryo makes GA (3) → GA moves to aleurone (1) → DELLA degradation, MYB activates α-amylase (4) → starch hydrolyzed to sugars for embryo growth (2).",why:"GA must first be synthesized by the embryo, then diffuse to the aleurone where it triggers DELLA degradation and α-amylase gene expression, resulting in starch hydrolysis."},
+      {t:"Which of the following is INCORRECT about the role of ABA in seed dormancy?",o:["ABA promotes dormancy by inhibiting germination-related gene expression","ABA levels are high in mature seeds and decline uniformly upon imbibition","ABA promotes the expression of LEA (late embryogenesis abundant) proteins","The ABA receptor PYR/PYL sequesters PP2C phosphatases, activating SnRK2 kinases"],a:1,exp:"While ABA is high in mature seeds, it doesn't necessarily decline uniformly upon imbibition. In deeply dormant seeds, ABA re-synthesizes after imbibition to maintain dormancy. The absolute statement 'declines upon imbibition' is an oversimplification.",why:"A: Correct — ABA represses gibberellin signaling and germination genes. C: Correct — LEA proteins (dehydrins) are classic ABA targets during seed maturation. D: Correct — This describes the canonical ABA receptor signaling cascade."},
+      {t:"Match the following light receptors with their chromophores:\nP. Phytochrome | Q. Cryptochrome | R. Phototropin | S. ZTL (Zeitlupe)\n1. FMN | 2. Phytochromobilin | 3. FAD | 4. FAD",o:["P-2, Q-3, R-1, S-4","P-2, Q-4, R-1, S-3","P-1, Q-2, R-3, S-4","P-2, Q-3, R-4, S-1"],a:0,exp:"Phytochrome → phytochromobilin (linear tetrapyrrole); Cryptochrome → FAD (and MTHF); Phototropin → FMN (in LOV domains); ZTL → FAD (LOV domain).",why:"All options differ in their assignments of FMN vs FAD to phototropin vs cryptochrome vs ZTL. Phototropin specifically uses FMN in its LOV domain; both cryptochrome and ZTL use FAD."},
+      {t:"Which of the following experimental observations would DISPROVE the pressure flow hypothesis of phloem transport?",o:["Phloem transport velocity correlates with source-to-sink sucrose concentration gradient","Aphid stylette experiments show phloem sap is under positive pressure","Phloem transport continues in the direction of lower turgor from source to sink","Bidirectional transport of different solutes occurs simultaneously in the same sieve tube"],a:3,exp:"The Münch hypothesis predicts unidirectional bulk flow within a single sieve tube. If true bidirectional transport of different solutes occurs in the SAME sieve tube element, it would require separate flow streams — which would disprove bulk flow pressure hypothesis.",why:"A, B, C: All these observations are CONSISTENT with and SUPPORT the pressure flow hypothesis, not disprove it. Only D represents a result that cannot be explained by unidirectional bulk flow."},
+      {t:"Which statement about the photoperiodic control of flowering is CORRECT?",o:["Short-day plants flower when the night length is SHORTER than a critical night length","A brief light interruption during the long night inhibits flowering in short-day plants","Long-day plants flower when continuous darkness exceeds a critical duration","The florigen signal is gibberellin transported from leaves to the shoot apex"],a:1,exp:"SDPs require an uninterrupted long night. A brief red light interruption during the dark period converts Pr → Pfr, resetting the night-length measurement and inhibiting SDP flowering (far-red reverses this).",why:"A: SDPs flower when night > critical night length (long night, not short). C: LDPs flower when night is SHORTER than critical — they require short nights, not long darkness. D: Florigen is FT protein (FLOWERING LOCUS T), not gibberellin."}
+    ]
+  },
+  {
+    name:"Part C", qmark:4, neg:1, maxAttempt:25, max:100,
+    qs:[
+      {t:"Consider the following statements about the light reactions of photosynthesis:\nA. The OEC extracts electrons from water using a Mn₄CaO₅ cluster cycling through S0–S4 oxidation states\nB. Plastoquinol (PQH₂) donates electrons to the Rieske Fe-S protein in the cytochrome b6f complex\nC. The Q-cycle in cytochrome b6f pumps 4H⁺ per 2e⁻ transferred, doubling proton translocation efficiency\nD. Protons are released into the stroma by the Q-cycle to drive ATP synthesis\n\nWhich statements are CORRECT?",o:["A and B only","A, B and C only","B and D only","A, C and D only"],a:1,exp:"A: Correct — OEC S-state cycle (Kok cycle): S0→S1→S2→S3→S4→S0, releasing O₂ at S4→S0 transition. B: Correct — PQH₂ donates electrons to the Rieske [2Fe-2S] subunit of cytochrome b6f. C: Correct — The Q-cycle effectively pumps 4H⁺ per 2 electrons. D: INCORRECT — Q-cycle releases protons into the THYLAKOID LUMEN (not stroma). Protons flow from lumen through ATP synthase to stroma to make ATP.",why:"D is wrong because the Q-cycle in cytochrome b6f pumps protons INTO the thylakoid lumen, not the stroma. The proton gradient (lumen acidic, stroma alkaline) drives ATP synthesis as protons flow OUT through ATP synthase."},
+      {t:"A plant mutant lacks functional PsbS protein. Which of the following outcomes would you expect?\nA. The plant would show reduced NPQ under high light\nB. Zeaxanthin accumulation under high light would be abolished\nC. The plant would be more susceptible to photoinhibition under excess light\nD. Chlorophyll fluorescence yield would be higher than wild type under saturating light\n\nWhich statements are CORRECT?",o:["A and C only","A, C and D only","B and D only","A, B and C only"],a:1,exp:"A: Correct — PsbS is essential for qE; without PsbS, NPQ is severely impaired. B: INCORRECT — Zeaxanthin accumulation is driven by VDE (activated by lumenal acidification), independent of PsbS. The psbS mutant still accumulates zeaxanthin but cannot use it efficiently. C: Correct — Without NPQ, excess excitation energy → photoinhibition (D1 protein damage). D: Correct — If excess energy is not quenched as heat, more returns as chlorophyll fluorescence.",why:"B is wrong because zeaxanthin synthesis via VDE is independent of PsbS. VDE is activated by the ΔpH alone (low lumenal pH). PsbS is needed to use zeaxanthin for quenching, but not for its synthesis."},
+      {t:"In an experiment, isolated mesophyll protoplasts of a C4 plant were treated with the PEPC inhibitor DCDP. Which predictions are CORRECT?\nA. CO₂ fixation would initially decline but RuBisCO in mesophyll cells would compensate\nB. Malate export from mesophyll cells to bundle sheath cells would be abolished\nC. The bundle sheath cells would show depleted CO₂ concentration around RuBisCO\nD. The plant would revert to a C3-like carbon fixation mode during the inhibitor treatment\n\nWhich statements are CORRECT?",o:["B and C only","A and D only","B, C and D only","A, B and C only"],a:2,exp:"A: INCORRECT — In C4 mesophyll cells, RuBisCO is absent (or negligible). PEPC is the sole initial fixation enzyme; compensation by RuBisCO in mesophyll is not possible. B: Correct — PEPC inhibition prevents OAA/malate formation, so malate export collapses. C: Correct — Without malate transport, bundle sheath CO₂ concentration drops dramatically. D: Correct — With CO₂ concentrating mechanism failing, any residual RuBisCO activity would face ambient CO₂ levels → C3-like photosynthesis.",why:"A is wrong because mesophyll cells of C4 plants lack significant RuBisCO — the enzyme is specifically localized to bundle sheath chloroplasts. This anatomical separation is the defining feature of C4 photosynthesis."},
+      {t:"Consider the following statements regarding RuBisCO regulation:\nA. Carbamylation of RuBisCO by CO₂ on Lys-201 is required for full catalytic activity\nB. RuBisCO activase requires light-driven changes in ADP/ATP ratio and thioredoxin for activity\nC. CA1P (2-carboxyarabinitol-1-phosphate) is a transition-state analogue that activates RuBisCO\nD. High CO₂ concentrations inhibit the oxygenase activity of RuBisCO, reducing photorespiration\n\nWhich statements are CORRECT?",o:["A and B only","A, B and D only","B and C only","A, C and D only"],a:1,exp:"A: Correct — Carbamylation of Lys-201 by CO₂ (not substrate CO₂) forms a carbamate stabilized by Mg²⁺ — essential for catalysis. B: Correct — RuBisCO activase is stimulated by high ATP/ADP ratio and thioredoxin-mediated reduction. C: INCORRECT — CA1P is a naturally occurring INHIBITOR (mimics transition state but inhibits the enzyme). Activase removes CA1P. D: Correct — High CO₂ competitively inhibits O₂ binding, reducing photorespiration.",why:"C is wrong because CA1P (2-carboxyarabinitol-1-phosphate) is a NATURALLY OCCURRING INHIBITOR of RuBisCO, not an activator. It accumulates in darkness and is removed by RuBisCO activase. It is a transition-state ANALOGUE that mimics the transition state but blocks the active site."},
+      {t:"A researcher treats Arabidopsis seedlings with fusaric acid (a GA biosynthesis inhibitor). Which outcomes would be expected?\nA. Accumulation of DELLA proteins in the nucleus\nB. Dwarfism due to reduced cell elongation\nC. Increased seed germination rate compared to untreated controls\nD. Delayed leaf expansion and internode elongation\n\nWhich statements are CORRECT?",o:["A and B only","B and D only","A, B and D only","A, C and D only"],a:2,exp:"A: Correct — Without GA, DELLA proteins are NOT degraded → they accumulate in the nucleus, suppressing GA-responsive genes. B: Correct — GA inhibition → dwarfism (classic GA-deficient phenotype). C: INCORRECT — GA promotes seed germination; GA inhibition → REDUCED germination. D: Correct — Leaf expansion and internode elongation are GA-dependent → both delayed.",why:"C is wrong because GA promotes germination by triggering DELLA degradation in aleurone cells, leading to α-amylase production and starch hydrolysis. GA biosynthesis inhibition would reduce, not increase, germination rate."},
+      {t:"Consider the following statements about ABA signaling during drought stress:\nA. ABA is synthesized from xanthoxin derived from 9-cis-epoxycarotenoid cleavage by NCED\nB. In guard cells, ABA binding to PYR/PYL receptors inhibits PP2C phosphatases, activating SnRK2\nC. Activated SnRK2 directly phosphorylates SLAC1 anion channels, promoting stomatal closure\nD. ABA-induced stomatal closure requires H₂O₂ and NO as second messengers in guard cells\n\nWhich statements are CORRECT?",o:["A and B only","A, B and C only","B, C and D only","A, B, C and D"],a:3,exp:"All four are correct: A: NCED cleaves 9-cis-violaxanthin/neoxanthin → xanthoxin → ABA (rate-limiting step). B: PYR/PYL-ABA complex sequesters PP2C (ABI1, ABI2) → SnRK2 kinases (OST1/SnRK2.6) are de-repressed. C: SnRK2/OST1 directly phosphorylates SLAC1 → anion efflux → depolarization → K⁺ efflux → closure. D: NADPH oxidase (RBOH) produces H₂O₂; NO (via NIA/NOS) acts as second messenger downstream of ABA.",why:"All four statements accurately describe the current understanding of ABA signaling in guard cells. This is a highly conserved and well-characterized pathway in plant stress biology."},
+      {t:"A mutant plant has a defective SOS1 gene. Under high salt conditions:\nA. Na⁺ would accumulate excessively in root epidermal cells\nB. NHX1-mediated vacuolar sequestration would be the only remaining Na⁺ detoxification route\nC. The plant would show normal growth under moderate salt stress due to NHX1 compensation\nD. SOS2 kinase activity would be constitutively high in this mutant even without salt stress\n\nWhich statements are CORRECT?",o:["A only","A and B only","A, B and C only","B and D only"],a:1,exp:"A: Correct — SOS1 is the primary Na⁺ exporter at the root epidermis/xylem. Without SOS1, Na⁺ accumulates in root cells. B: Correct — NHX1 (vacuolar sequestration) remains as a partial compensatory mechanism. C: INCORRECT — NHX1 alone is insufficient; plants would show salt sensitivity. D: INCORRECT — SOS2 is activated by the SOS3-Ca²⁺ complex under salt stress. SOS1 deletion does not constitutively activate SOS2.",why:"C is wrong because NHX1-mediated vacuolar sequestration alone cannot fully compensate for SOS1 loss. D is wrong because SOS2 activation requires the SOS3-Ca²⁺ stress signal, not merely the absence of SOS1."},
+      {t:"Consider the following about the TCA cycle in plant mitochondria:\nA. The TCA cycle in plants is not cyclic under photorespiratory conditions — it operates as an open chain\nB. Citrate synthase condenses acetyl-CoA and OAA to form citrate, which is the committed step\nC. 2-oxoglutarate (α-ketoglutarate) is exported from mitochondria to plastids for GS-GOGAT reactions\nD. Succinyl-CoA synthetase directly produces ATP (or GTP) via substrate-level phosphorylation\n\nWhich statements are CORRECT?",o:["A and B only","B and D only","B, C and D only","A, B and D only"],a:2,exp:"A: INCORRECT — During photorespiration, the TCA cycle partially operates non-cyclically, but calling it 'an open chain' is an oversimplification. B: Correct — Citrate synthase is the first committed step. C: Correct — 2-oxoglutarate is transported from mitochondria to plastids via the 2-OG/malate exchanger for amino acid synthesis via GOGAT. D: Correct — Succinyl-CoA synthetase generates GTP (plants) or ATP via substrate-level phosphorylation.",why:"A is wrong because the TCA cycle in plants is not simply 'an open chain' even during photorespiration — it continues to cycle while some intermediates are diverted for nitrogen metabolism."},
+      {t:"An experiment tests the effect of phytochrome photoconversion on flowering in a short-day plant (SDP). Which results are consistent with the phytochrome hypothesis?\nA. A brief red light pulse given at the midpoint of the dark period inhibits flowering in SDP\nB. Far-red light given immediately after the red pulse restores flowering in SDP\nC. Far-red light given at the start of the dark period inhibits flowering in SDP\nD. Red light pulses given during the day have no effect on night-length measurement\n\nWhich statements are CORRECT?",o:["A and B only","A, B and D only","A and C only","B and C only"],a:1,exp:"A: Correct — Night-break: brief red light mid-night → Pr → Pfr → resets Pfr clock → SDP does not flower. B: Correct — Immediate far-red after red → Pfr → Pr → phytochrome effect reversed → flowering restored (photoreversibility). C: INCORRECT — Far-red at start of dark converts remaining Pfr → Pr quickly; Pr accumulation is what SDPs need during long night, so far-red at start allows SDP to flower, not inhibit it. D: Correct — Daytime Pfr accumulation is already maximal; additional red pulses during daytime do not affect the night-length timer.",why:"C is wrong because applying far-red at the START of the dark period converts Pfr → Pr immediately, which is actually beneficial for SDP flowering (plants need low Pfr/dark conditions during the long night). This would not inhibit flowering in an SDP."},
+      {t:"Consider the following statements about the Pressure Flow (Münch) Hypothesis and phloem physiology:\nA. The osmotic pressure in source phloem sieve tubes is always higher than in sink sieve tubes\nB. Callose deposition at sieve plates during wounding slows phloem transport as a sealing mechanism\nC. Sucrose symporters (SUT1/SUC2) on companion cell membranes are required for apoplastic phloem loading\nD. P-proteins (phloem proteins) in sieve elements play a structural role in plugging damaged sieve plates\n\nWhich statements are CORRECT?",o:["A, B and C only","B, C and D only","A, C and D only","A, B, C and D"],a:3,exp:"All four statements are correct: A: Source osmotic pressure exceeds sink by definition — this drives bulk flow. B: Callose plugs sieve pores in response to wounding (injury response). C: SUT/SUC transporters are essential for apoplastic phloem loading. D: P-proteins (forisomes in legumes, filamentous P-proteins in others) rapidly plug damaged sieve plates.",why:"All four statements accurately describe phloem physiology. The pressure flow hypothesis requires differential osmotic pressure (A), wounding response involves callose (B), apoplastic loading requires SUT transporters (C), and P-proteins provide structural wound response (D)."},
+      {t:"In photorespiration, glycolate oxidase in the peroxisome generates H₂O₂. Which statements are CORRECT?\nA. Catalase in the peroxisome decomposes H₂O₂ to water and O₂\nB. Two glycine molecules enter the mitochondria and are converted to one serine, CO₂, and NH₄⁺\nC. The serine produced in the mitochondria is converted back to glycerate in the chloroplast\nD. The net result of photorespiration is loss of one CO₂ and one NH₃ per two phosphoglycolates\n\nWhich statements are CORRECT?",o:["A and B only","A, B and D only","B and C only","A, B, C and D"],a:1,exp:"A: Correct — Catalase in peroxisome rapidly decomposes H₂O₂. B: Correct — Glycine decarboxylase complex (mitochondria): 2 Gly → 1 Ser + 1 CO₂ + 1 NH₃ + NADH. C: INCORRECT — Serine from mitochondria goes to PEROXISOME (not chloroplast) where it is converted to glycerate. Glycerate then enters the chloroplast. D: Correct — Per 2 phosphoglycolates: 1 CO₂ and 1 NH₃ are released.",why:"C is wrong because the pathway goes: Mitochondria (serine) → Peroxisome (serine → glycerate) → Chloroplast (glycerate → 3-PGA, re-entering Calvin cycle). The serine does NOT go directly from mitochondria to chloroplast."},
+      {t:"A transgenic plant overexpresses DREB transcription factors constitutively. Which phenotypes are MOST LIKELY?\nA. Enhanced drought tolerance due to constitutive expression of LEA proteins and osmoprotectant genes\nB. Growth retardation under normal conditions due to diversion of resources to stress proteins\nC. Reduced photosynthesis under well-watered conditions due to stomatal closure signals\nD. Enhanced salt and cold stress tolerance in addition to drought tolerance\n\nWhich statements are CORRECT?",o:["A and D only","A, B and D only","B and C only","A, B, C and D"],a:1,exp:"A: Correct — DREB overexpression activates drought-responsive genes (LEA proteins, dehydrins, osmoprotectant enzymes) constitutively. B: Correct — Constitutive DREB overexpression causes growth penalty under normal conditions. C: INCORRECT — DREB primarily activates stress tolerance genes; it does not directly signal stomatal closure (ABA-dependent stomatal closure is a separate pathway). D: Correct — DREB/CBF transcription factors are activated by cold, drought, and salt stresses; constitutive overexpression confers multi-stress tolerance.",why:"C is wrong because DREB transcription factors regulate stress tolerance gene expression but do NOT directly control stomatal aperture. Stomatal closure in response to drought is mediated by the ABA signaling pathway (PYR/PYL → SnRK2 → SLAC1), not by DREB."},
+      {t:"Consider a plant exposed to continuous far-red light for 24 hours. Which processes would be MOST AFFECTED?\nA. Seed germination in light-sensitive seeds would be inhibited\nB. De-etiolation responses including chloroplast development would be impaired\nC. Shade avoidance response (stem elongation) would be promoted\nD. Flowering in short-day plants grown under otherwise inductive conditions would be unaffected\n\nWhich statements are CORRECT?",o:["A and B only","A, B and C only","B and C only","A, B, C and D"],a:1,exp:"Continuous far-red → low Pfr/Pr ratio. A: Correct — Low Pfr → germination inhibited. B: Correct — De-etiolation requires Pfr → impaired. C: Correct — Low R:FR ratio → shade avoidance → stem elongation promoted. D: INCORRECT — Continuous far-red light eliminates the dark period required by SDPs → SDP flowering would be INHIBITED, not unaffected.",why:"D is wrong because SDPs require long, uninterrupted dark periods to flower. Continuous far-red (acting as a light signal) eliminates the dark period, preventing the circadian/photoperiodic clock from measuring the required night length. SDPs would NOT flower under continuous light of any wavelength."},
+      {t:"In an experiment, a C3 plant mutant lacking functional PLGG1 (plastidic glycolate-glycerate transporter) is analyzed. What would you predict?\nA. Glycolate would accumulate in chloroplasts and be unable to enter peroxisomes\nB. 3-PGA regeneration in the Calvin cycle would be severely impaired\nC. The mutant would show a high CO₂ requiring phenotype (grows normally only at elevated CO₂)\nD. Glycerate produced in peroxisomes could not re-enter chloroplasts for Calvin cycle recovery\n\nWhich statements are CORRECT?",o:["A and C only","A, B and C only","A, C and D only","A, B, C and D"],a:3,exp:"PLGG1 is the chloroplast envelope transporter that exports glycolate out and imports glycerate in. A: Correct — Without PLGG1, glycolate cannot exit chloroplast → accumulates. B: Correct — If glycolate cannot leave and glycerate cannot enter, photorespiratory carbon recovery is blocked → 3-PGA recovery fails. C: Correct — Classic phenotype of photorespiratory mutants: high CO₂ requiring (air-sensitive). D: Correct — PLGG1 also transports glycerate into the chloroplast; without it, glycerate cannot re-enter the Calvin cycle.",why:"All four predictions are correct. This is a classic photorespiratory mutant phenotype: the PLGG1 transporter is dual-function (glycolate OUT, glycerate IN), and its loss completely blocks the photorespiratory shuttle between chloroplast and peroxisome."},
+      {t:"Consider the following statements about the regulation of stomatal conductance:\nA. The H⁺-ATPase in guard cells is activated by blue light via 14-3-3 proteins binding its C-terminal autoinhibitory domain\nB. Inward-rectifying K⁺ channels (KAT1, KAT2) open during stomatal opening and close during stomatal closure\nC. SLAC1 S-type anion channels require OST1/SnRK2 phosphorylation for activation during ABA-induced closure\nD. CO₂ induces stomatal closure via the HT1 kinase pathway, which is independent of ABA signaling\n\nWhich statements are CORRECT?",o:["A, B and C only","A and C only","B, C and D only","A, B, C and D"],a:3,exp:"All four are correct: A: Blue light → phot1/phot2 → phosphorylation of H⁺-ATPase C-terminus → 14-3-3 protein binding → sustained activation. B: KAT channels are inward rectifiers (K⁺ in) active during opening; outward K⁺ channels (GORK) open during closure. C: OST1 (SnRK2.6) is the primary kinase phosphorylating SLAC1 during ABA-induced stomatal closure. D: High CO₂ signals through carbonic anhydrase → bicarbonate → HT1 kinase pathway → SLAC1 activation; somewhat independent of ABA.",why:"All four statements accurately describe current understanding of stomatal regulation. The CO₂ pathway (D) was established to involve HT1 kinase and carbonic anhydrase and can operate independently of ABA signaling, though cross-talk exists."},
+      {t:"Which of the following are TRUE about the biosynthesis and transport of auxin?\nA. In the tryptophan-dependent pathway, IPyA (indole-3-pyruvate) is the major intermediate in most plants\nB. PIN proteins are localized asymmetrically due to constitutive cycling via ARF-GEF vesicle trafficking\nC. Auxin activates SCF^TIR1 ubiquitin ligase to degrade Aux/IAA repressors, releasing ARF transcription factors\nD. The acid growth theory proposes that auxin directly acidifies the apoplast by activating H⁺-ATPase, leading to cell wall loosening\n\nWhich statements are CORRECT?",o:["A and C only","A, C and D only","B and D only","A, B, C and D"],a:3,exp:"All four are correct: A: The IPyA pathway (via YUCCA flavin monooxygenases) is the predominant tryptophan-dependent route in Arabidopsis. B: PIN proteins continuously cycle between plasma membrane and endosomes via ARF-GEF-dependent vesicle trafficking. C: Auxin → TIR1 co-receptor with Aux/IAA → Aux/IAA ubiquitination and degradation → ARFs activated. D: Acid growth hypothesis: auxin activates H⁺-ATPase → apoplastic acidification → expansin activation → wall loosening → cell expansion.",why:"All four statements describe accurate and well-established mechanisms in auxin biology, covering auxin biosynthesis (A), transport regulation (B), transcriptional signaling (C), and the mechanism of growth promotion (D)."},
+      {t:"A researcher applies SHAM and KCN to plant mitochondrial preparations. Which statements about expected outcomes are CORRECT?\nA. SHAM alone → inhibits alternative oxidase (AOX) pathway; cytochrome pathway remains active\nB. KCN alone → inhibits Complex IV; electron flow through AOX pathway is unaffected\nC. SHAM + KCN → complete inhibition of mitochondrial oxygen consumption\nD. KCN alone → no change in oxygen consumption in plants with low AOX expression\n\nWhich statements are CORRECT?",o:["A and B only","A, B and C only","A, C and D only","B and D only"],a:1,exp:"A: Correct — SHAM is the specific AOX inhibitor; cytochrome pathway remains functional. B: Correct — KCN blocks Complex IV but electrons can still flow through AOX; O₂ consumption continues via AOX. C: Correct — Combined SHAM + KCN blocks BOTH pathways → total O₂ consumption abolished. D: INCORRECT — KCN alone would significantly reduce O₂ consumption even in low-AOX plants because the cytochrome pathway is the MAJOR route.",why:"D is wrong because the cytochrome pathway (through Complexes I, III, IV) is the primary electron transport route in most plant mitochondria. KCN blocking Complex IV would cause a major reduction in O₂ consumption, even in plants with minimal AOX expression."},
+      {t:"Consider the following about secondary metabolite biosynthesis in plants:\nA. Phenylpropanoids are synthesized from phenylalanine via the action of phenylalanine ammonia lyase (PAL)\nB. The MVA pathway operates in the cytosol and produces sesquiterpenes and triterpenes\nC. Monoterpenes are synthesized exclusively via the MVA pathway in the cytosol\nD. Glucosinolates are sulfur-containing secondary metabolites derived from amino acids and found predominantly in Brassicaceae\n\nWhich statements are CORRECT?",o:["A and B only","A, B and D only","A, C and D only","B, C and D only"],a:1,exp:"A: Correct — PAL converts phenylalanine → trans-cinnamic acid → downstream phenylpropanoids. B: Correct — The MVA (mevalonate) pathway is cytosolic; produces IPP/DMAPP → sesquiterpenes (C15) and triterpenes (C30, sterols). C: INCORRECT — Monoterpenes (C10) are synthesized via the MEP (methylerythritol phosphate) pathway in PLASTIDS, not via MVA in cytosol. D: Correct — Glucosinolates are derived from amino acids + sulfur, characteristic of Brassicales.",why:"C is wrong because there is a clear compartmentalization: monoterpenes and diterpenes are made via the MEP pathway in plastids, while sesquiterpenes, triterpenes, and sterols are made via the MVA pathway in the cytosol. Monoterpenes are NOT made by the MVA pathway."},
+      {t:"A researcher studying the effect of a cryptochrome (cry1/cry2) double mutant on plant development. Which phenotypes are expected?\nA. Hyposensitivity to blue light — longer hypocotyl in blue light compared to wild type\nB. Abnormal circadian period under blue light conditions\nC. Delayed flowering under long-day conditions in Arabidopsis\nD. Normal phototropic response because phototropins are unaffected\n\nWhich statements are CORRECT?",o:["A and D only","A, B and C only","A, C and D only","A, B, C and D"],a:3,exp:"A: Correct — cry1cry2 mutants have long hypocotyls in blue light (hyposensitive). B: Correct — CRY1/CRY2 input blue light signals into the circadian clock; cry1cry2 mutants show altered circadian period. C: Correct — CRY2 promotes flowering under long days by stabilizing CO (CONSTANS) protein; cry2 delays flowering. D: Correct — Phototropins (phot1/phot2) mediate phototropism; cry mutants do NOT affect phototropin function → phototropism is normal.",why:"All four phenotypes are experimentally observed in cry1cry2 double mutants. This well-studied mutant established the distinct but complementary roles of cryptochromes versus phototropins."},
+      {t:"Consider the following statements about salicylic acid (SA) and systemic acquired resistance (SAR):\nA. SA is synthesized from chorismate via the ICS (isochorismate synthase) pathway in plastids in most dicots\nB. NPR1 is an SA receptor that, upon SA binding, translocates from nucleus to cytosol as monomers\nC. SAR involves the systemic accumulation of PR (pathogenesis-related) proteins in uninfected tissues\nD. SA and JA (jasmonic acid) pathways are mutually antagonistic, with SA suppressing JA-dependent defense genes\n\nWhich statements are CORRECT?",o:["A and C only","A, C and D only","B and D only","A, B, C and D"],a:1,exp:"A: Correct — ICS1/SID2 pathway in plastids is the major SA biosynthetic route in Arabidopsis. B: INCORRECT — NPR1 in the CYTOSOL exists as oligomers (inactive). SA → NPR1 monomers released → translocate to NUCLEUS (not cytosol). B reverses the direction. C: Correct — SAR induces PR-1, PR-2, PR-5 expression systemically. D: Correct — SA-JA antagonism is well-established; SA activates NPR1 which suppresses JA-responsive genes.",why:"B is wrong because it reverses the directionality. NPR1 starts as CYTOSOLIC OLIGOMERS. Upon SA increase, oligomers are reduced to MONOMERS which then TRANSLOCATE TO THE NUCLEUS to activate PR genes. B incorrectly says it translocates from nucleus to cytosol."},
+      {t:"In root gravitropism, which of the following sequence of events is CORRECT?\nA. Amyloplast sedimentation → asymmetric Ca²⁺ signal → PIN3 relocalization → auxin redistribution to lower root side → differential growth\nB. The Cholodny-Went hypothesis proposes that gravity sensing occurs in the root tip columella cells\nC. Higher auxin concentration on the lower root side promotes elongation, causing downward bending\nD. Starch-filled statoliths sediment to the new bottom upon gravity stimulus, triggering signal transduction\n\nWhich statements are CORRECT?",o:["A, B and D only","B and D only","A, B, C and D only","B, C and D only"],a:1,exp:"A: INCORRECT — The sequence is partially right but the OUTCOME is wrong: higher auxin on the lower root side INHIBITS (not promotes) elongation in roots → lower side grows slower → root bends downward. B: Correct — Cholodny-Went identified root cap columella cells as gravisensors. C: INCORRECT — In roots, higher auxin = INHIBITED elongation (supraoptimal) → lower side shorter → root bends DOWN. D: Correct — Starch-filled amyloplasts (statoliths) sediment to the new gravitational bottom → signal transduction.",why:"A and C are wrong because roots respond OPPOSITELY to shoots with respect to auxin: high auxin PROMOTES elongation in shoots but INHIBITS it in roots. This is why roots bend DOWN (lower side inhibited) while shoots bend UP (lower side promoted) under the same gravitropic auxin redistribution."},
+      {t:"Consider the following about the regulation of the Calvin-Benson cycle by light:\nA. Fructose-1,6-bisphosphatase (FBPase) is activated by thioredoxin-mediated reduction of disulfide bonds in the light\nB. NADP-glyceraldehyde-3-phosphate dehydrogenase (GAPDH) is activated by light via thioredoxin\nC. Phosphoribulokinase (PRK) is active in the dark because it does not require thioredoxin regulation\nD. The ferredoxin-thioredoxin system links light reactions to carbon metabolism regulation\n\nWhich statements are CORRECT?",o:["A, B and D only","A and D only","B, C and D only","A, B, C and D"],a:0,exp:"A: Correct — FBPase is light-activated via thioredoxin-f reducing its regulatory disulfide bonds. B: Correct — NADP-GAPDH is also activated by reduced thioredoxin in the light. C: INCORRECT — PRK is INACTIVE in the dark (held in an oxidized, inactive state). Light → ferredoxin → thioredoxin → reduces PRK disulfide → activation. PRK REQUIRES thioredoxin. D: Correct — The ferredoxin → thioredoxin → target enzymes pathway is the key regulatory link.",why:"C is wrong because PRK (phosphoribulokinase) is one of the classic thioredoxin-regulated enzymes. In the dark, it exists in an oxidized (inactive) state with its two cysteine residues forming a disulfide bridge. Light-driven reduction via ferredoxin and thioredoxin-f reduces this disulfide, activating the enzyme."},
+      {t:"An experiment measures oxygen evolution in isolated chloroplasts under conditions:\nI: Full white light, normal CO₂ | II: Full light, DCMU (PSII inhibitor) added\nIII: Full light, DBMIB (plastoquinone antagonist) added | IV: Full light, no CO₂ with artificial electron acceptors\n\nWhich statements about expected results are CORRECT?\nA. Condition I shows maximum O₂ evolution as both PSI and PSII operate normally\nB. Condition II shows zero O₂ evolution because PSII cannot oxidize water without electron flow\nC. Condition III shows O₂ evolution but no NADPH production, as electrons accumulate at PQ pool\nD. Condition IV shows O₂ evolution comparable to Condition I if artificial acceptors can accept electrons from PSI",o:["A and B only","A, B and D only","B, C and D only","A, B, C and D"],a:1,exp:"A: Correct — Under ideal conditions (Condition I), full linear electron flow maximizes O₂ evolution. B: Correct — DCMU blocks PQ binding to QB site of PSII → electron flow from PSII halted → OEC cannot oxidize water → NO O₂ evolution. C: INCORRECT — DBMIB blocks electron transfer FROM PQH₂ to Cyt b6f. With PQ pool fully reduced, PSII also backs up → PSII is inhibited → O₂ evolution is also greatly reduced. D: Correct — With artificial electron acceptors (e.g., methyl viologen, ferricyanide) bypassing CO₂ fixation, PSI can accept electrons → PSII and OEC continue operating → O₂ evolution maintained (the Hill reaction).",why:"C is wrong because DBMIB blocks at the PQ-to-Cyt b6f step. This causes the PQ pool to become fully reduced (all PQH₂, no oxidized PQ available). PSII requires oxidized PQ to accept electrons from QB — without it, electron flow FROM PSII is blocked, causing back-pressure that inhibits water splitting and O₂ evolution."},
+      {t:"Consider the following statements about ethylene responses and signaling:\nA. The triple response in etiolated seedlings (thickened hypocotyl, exaggerated apical hook, short root) is a classical ethylene response\nB. CTR1 kinase is a positive regulator of ethylene signaling that promotes EIN3 activity\nC. Ethylene promotes fruit ripening by activating cell wall-degrading enzymes and pigment biosynthesis\nD. The ethylene receptor ETR1 is an ER-localized copper-containing protein that represses ethylene signaling in the absence of ethylene\n\nWhich statements are CORRECT?",o:["A and C only","A, C and D only","B and D only","A, B, C and D"],a:1,exp:"A: Correct — The triple response is the landmark ethylene bioassay. B: INCORRECT — CTR1 is a NEGATIVE regulator; CTR1 kinase activity REPRESSES the pathway by phosphorylating EIN2. Ethylene binding INACTIVATES receptors → INACTIVATES CTR1 → EIN2/EIN3 activated. C: Correct — Ethylene activates polygalacturonase, pectin methylesterase (cell wall softening), and pigment synthesis. D: Correct — ETR1 is on the ER membrane, contains a copper cofactor in the ethylene-binding domain, and constitutively activates CTR1 in the absence of ethylene.",why:"B is wrong because CTR1 is a NEGATIVE regulator of ethylene signaling. In the ABSENCE of ethylene, ETR1 receptors are active → CTR1 is active → CTR1 phosphorylates EIN2 → EIN2 is inactive → EIN3 is degraded. Ethylene reverses this entire cascade."},
+      {t:"In a source leaf, which sequence of events best describes sucrose loading into phloem?\nA. Sucrose synthesized in mesophyll chloroplasts → exported to cytosol → moves to apoplast → taken up by SUT1 into companion cells → transferred to sieve elements\nB. Sucrose-H⁺ cotransporter uses H⁺ gradient (high outside, low inside) generated by H⁺-ATPase to drive sucrose uptake against its concentration gradient\nC. In symplastic loading species, sucrose is converted to raffinose in companion cells (intermediary cells) to create a polymer trap that prevents backflow\nD. Source phloem has higher osmotic concentration than sink phloem because sucrose loading exceeds unloading at the source\n\nWhich statements are CORRECT?",o:["A and B only","A, B and C only","B, C and D only","A, B, C and D"],a:3,exp:"All four are correct: A: Describes the apoplastic loading route accurately. B: SUT/SUC are H⁺-sucrose cotransporters (symporters) driven by the proton electrochemical gradient. C: The polymer trap model: intermediary cells convert sucrose → raffinose/stachyose (too large to move back through plasmodesmata). D: Differential osmotic potential (source > sink) is the premise of Münch pressure-flow hypothesis.",why:"All four statements accurately describe phloem physiology, covering apoplastic loading (A), the energetics of sucrose uptake (B), the polymer trap mechanism of symplastic loading (C), and the fundamental osmotic basis of pressure-flow transport (D)."},
+      {t:"Consider the following statements about the xanthophyll cycle in photoprotection:\nA. The xanthophyll cycle involves interconversion of violaxanthin, antheraxanthin, and zeaxanthin\nB. VDE (violaxanthin de-epoxidase) requires low lumenal pH (high H⁺) and ascorbate as reductant\nC. Zeaxanthin directly quenches singlet chlorophyll by energy transfer\nD. The reverse reaction (zeaxanthin → violaxanthin) is catalyzed by ZEP (zeaxanthin epoxidase) and requires NADPH and O₂\n\nWhich statements are CORRECT?",o:["A and B only","A, B and C only","A, B, C and D only","B, C and D only"],a:2,exp:"All four are correct: A: Xanthophyll cycle: violaxanthin (2 epoxides) ⇌ antheraxanthin (1 epoxide) ⇌ zeaxanthin (0 epoxides). B: VDE is activated by low lumenal pH and uses ascorbate as electron donor. C: Zeaxanthin acts as a quencher of singlet excited chlorophyll via direct energy transfer. D: ZEP (zeaxanthin epoxidase) operates in the stroma, uses NADPH and O₂ to re-epoxidize zeaxanthin.",why:"All four statements describe the complete xanthophyll cycle from VDE activation under high light (B, A), quenching mechanism (C), to the reversal by ZEP under low light or darkness (D)."},
+      {t:"A plant exposed to waterlogging shows the following responses. Which are physiologically correct?\nA. Roots switch to fermentation (ethanol or lactic acid production) due to anaerobic conditions\nB. Ethylene biosynthesis increases in waterlogged roots and ACC is transported to shoots via xylem\nC. In the shoot, ACC is converted to ethylene, which promotes aerenchyma formation via programmed cell death\nD. Adventitious root formation is promoted by both ethylene and auxin working antagonistically during waterlogging\n\nWhich statements are CORRECT?",o:["A and B only","A, B and C only","B, C and D only","A, B, C and D"],a:1,exp:"A: Correct — Anaerobic fermentation in roots: ethanol fermentation via PDC + ADH; lactate may form initially. B: Correct — Flooding → ACC synthesis in roots → ACC transported via XYLEM to aerobic shoot tissues. C: Correct — In oxygenated shoot cells, ACC oxidase converts ACC → ethylene → promotes aerenchyma via PCD in root cortex. D: INCORRECT — Ethylene and auxin act SYNERGISTICALLY (not antagonistically) to promote adventitious root formation. Ethylene promotes auxin biosynthesis and auxin accumulation promotes adventitious root primordia.",why:"D is wrong because ethylene and auxin work TOGETHER (synergistically) to promote adventitious root formation during waterlogging stress. Ethylene promotes auxin biosynthesis and reduces auxin conjugation, leading to free auxin accumulation that initiates adventitious root primordia."},
+      {t:"Consider the following about plant circadian rhythms:\nA. The central oscillator in plants involves a feedback loop with CCA1, LHY (morning genes) and TOC1 (evening gene)\nB. CCA1 and LHY activate TOC1 transcription in the morning\nC. TOC1 inhibits CCA1 and LHY expression in the evening, completing the negative feedback loop\nD. ZTL (Zeitlupe) is an F-box protein that targets TOC1 for proteasomal degradation; its stability is regulated by light\n\nWhich statements are CORRECT?",o:["A and C only","A, C and D only","B and D only","A, B and D only"],a:1,exp:"A: Correct — Plant circadian clock: morning genes (CCA1, LHY) and evening gene (TOC1) form interlocking feedback loops. B: INCORRECT — CCA1/LHY REPRESS TOC1 transcription (not activate). They bind to EE (evening element) in TOC1 promoter and INHIBIT it. C: Correct — TOC1 (via PRR proteins) ultimately inhibits CCA1/LHY expression in the evening. D: Correct — ZTL is an F-box protein that targets TOC1 for ubiquitin-mediated proteasomal degradation; ZTL is stabilized by blue light via its LOV domain binding to GI protein.",why:"B is wrong because CCA1 and LHY are REPRESSORS of TOC1. They accumulate in the morning and directly bind to the Evening Element (EE) in the TOC1 promoter to INHIBIT its transcription. This repression of TOC1 by morning genes is the key negative feedback in the plant clock."},
+      {t:"Which of the following are TRUE about the structure-function relationship in phloem?\nA. Sieve tube elements are enucleate at maturity and depend on companion cells for macromolecular maintenance\nB. P-type plastids are found exclusively in monocot sieve elements and contain crystalloid protein inclusions\nC. Callose (β-1,3-glucan) lines sieve pores and its deposition regulates pore aperture and hence transport\nD. The ER in sieve elements is largely membrane-bound to the plasma membrane in a tubular network called the SEL\n\nWhich statements are CORRECT?",o:["A, B and C only","A and C only","B, C and D only","A, B, C and D"],a:0,exp:"A: Correct — Mature sieve tube elements lose their nucleus; companion cells supply proteins and RNA via plasmodesmata. B: Correct — P-plastids (plastids with crystalloid/filamentous inclusions) are characteristic of monocot phloem. C: Correct — Callose at sieve plates regulates pore aperture; more callose = reduced transport; wounding induces rapid callose deposition. D: INCORRECT — SEL refers to Size Exclusion Limit of plasmodesmata, not an ER network name. The ER in sieve elements forms a parietal (peripheral) network, but calling it 'SEL' is factually wrong.",why:"D is wrong because 'SEL' stands for 'Size Exclusion Limit' — a functional property of plasmodesmata describing the maximum size molecule that can pass through. It does NOT refer to the endoplasmic reticulum network in sieve elements."},
+      {t:"An Arabidopsis mutant lacks functional ABI5 (ABA-insensitive 5) transcription factor. Which phenotypes are expected?\nA. Reduced expression of seed storage proteins during late embryogenesis\nB. Insensitivity to ABA-mediated inhibition of germination\nC. Reduced drought stress tolerance due to impaired stomatal closure\nD. Failure to express LEA (late embryogenesis abundant) group 3 proteins in seeds\n\nWhich statements are CORRECT?",o:["A and B only","B and D only","A, B and D only","A, B, C and D"],a:2,exp:"A: Correct — ABI5 is a bZIP transcription factor activated during seed maturation; targets include seed storage protein genes. B: Correct — ABI5 mediates ABA inhibition of germination; abi5 mutants germinate in the presence of ABA. C: INCORRECT — ABI5 is primarily expressed in seeds; stomatal ABA signaling in guard cells is mediated mainly by SnRK2/OST1 and ABI1, ABI2 (not ABI5). D: Correct — ABI5 directly activates group 3 LEA (Em proteins, dehydrins) expression during seed maturation.",why:"C is wrong because ABI5 is a seed-specific transcription factor. Guard cell ABA signaling involves different ABI components: ABI1 and ABI2 are PP2C phosphatases that regulate SnRK2/OST1 kinase activity. ABI5 plays minimal role in stomatal regulation."},
+      {t:"Consider the effects of exogenous cytokinins applied to detached leaves. Which are correct predictions?\nA. Cytokinin application delays senescence by promoting chlorophyll degradation\nB. Cytokinins promote nutrient mobilization toward treated areas, acting as a sink signal\nC. Cytokinin promotes cell division by activating CDKA (cyclin-dependent kinase A) through D-type cyclins\nD. Applied cytokinin would upregulate ARR (type-B) transcription factor activity in treated cells\n\nWhich statements are CORRECT?",o:["A and C only","B, C and D only","A, B and C only","A, B, C and D"],a:1,exp:"A: INCORRECT — Cytokinins DELAY senescence by PREVENTING chlorophyll degradation (Richmond-Lang effect), not promoting it. B: Correct — Cytokinins act as sink signals, mobilizing nutrients toward cytokinin-treated leaf zones. C: Correct — Cytokinins promote D-type cyclin (CYCD3) expression → CYCD3 activates CDKA → G1/S transition → cell division. D: Correct — Type-B ARRs are positive regulators of cytokinin signaling; cytokinin signaling activates them as transcription factors.",why:"A is wrong because it reverses the well-known anti-senescence effect of cytokinins. The Richmond-Lang effect (1957) showed that cytokinins delay senescence and PREVENT chlorophyll breakdown, not promote it. This anti-senescence activity is one of the defining biological activities of cytokinins."},
+      {t:"Which of the following statements about alkaloid biosynthesis in plants are CORRECT?\nA. Morphine is a benzylisoquinoline alkaloid derived from tyrosine via dopamine and 4-hydroxyphenylacetaldehyde\nB. Caffeine is a purine alkaloid synthesized from xanthosine via successive N-methylation reactions\nC. Nicotine biosynthesis begins in the roots with ornithine and nicotinic acid as precursors, with final assembly in shoots\nD. Vinblastine and vincristine are monoterpene indole alkaloids derived from tryptophan and secologanin\n\nWhich statements are CORRECT?",o:["A and B only","A, B and D only","B, C and D only","A, B, C and D"],a:1,exp:"A: Correct — Morphine (benzylisoquinoline): tyrosine → dopamine AND 4-HPAA → (S)-norcoclaurine → morphine pathway. B: Correct — Caffeine: xanthosine → 7-methylxanthosine → 7-methylxanthine → theobromine → caffeine (successive N-methyltransferase steps). C: INCORRECT — Nicotine biosynthesis occurs primarily in the ROOTS (both pyrrolidine ring from ornithine and pyridine ring from nicotinic acid are assembled there), and nicotine is TRANSPORTED TO SHOOTS via xylem. The assembly does NOT occur in shoots. D: Correct — Vinblastine/vincristine are monoterpenoid indole alkaloids (MIAs) from Catharanthus roseus: tryptamine (from tryptophan) + secologanin → strictosidine → vinblastine.",why:"C is wrong because nicotine is synthesized ENTIRELY IN THE ROOTS (not shoots). The pyrrolidine ring from ornithine and the pyridine ring from nicotinic acid are both assembled in root cells, and nicotine is then transported upward through the xylem to accumulate in shoot tissues."},
+      {t:"In the context of cold stress response in plants, which of the following are correct?\nA. Cold acclimation involves increased membrane fluidity through increased unsaturation of membrane fatty acids\nB. CBF (C-repeat binding factor) transcription factors activate COR (cold-regulated) genes by binding to CRT/DRE elements\nC. ICE1 (Inducer of CBF Expression 1) is a MYC-type transcription factor that activates CBF3/DREB1A expression\nD. Cold stress initially decreases cytosolic Ca²⁺ concentration, which is detected by calmodulin-like proteins\n\nWhich statements are CORRECT?",o:["A and B only","A, B and C only","B, C and D only","B and C only"],a:1,exp:"A: Correct — Cold → FAD (fatty acid desaturases) induced → increased unsaturated fatty acids → maintains membrane fluidity at low temperatures. B: Correct — CBF1/2/3 bind to CRT/DRE motifs (CCGAC core) in promoters of COR genes (COR15, KIN1, RD29). C: Correct — ICE1 is constitutively expressed; cold activates ICE1 → activates CBF gene expression. ICE1 is a MYC-like bHLH transcription factor. D: INCORRECT — Cold causes a rapid INCREASE in cytosolic Ca²⁺ (not decrease) — this Ca²⁺ spike is one of the earliest cold signaling events, detected by calmodulin (CaM) and CBL proteins.",why:"D is wrong because cold stress (like many other stresses) triggers a rapid INCREASE in cytosolic calcium concentration, not a decrease. This cytosolic Ca²⁺ spike is a primary early response that initiates downstream signaling cascades, including activation of calmodulin-dependent kinases."},
+      {t:"A researcher studying the effect of ozone (O₃) fumigation on plants observes: increased PR genes expression, SA accumulation, reduced photosynthesis, and visible leaf lesions. Which mechanistic explanations are CORRECT?\nA. Ozone enters through stomata, reacts with apoplastic water to generate ROS including OH• and H₂O₂\nB. ROS from ozone trigger SA biosynthesis and SAR-like response mimicking pathogen infection\nC. Ozone directly inhibits RuBisCO by oxidizing its active site cysteine residues\nD. The cell death observed is entirely programmed (PCD) and not caused by direct ROS oxidative damage\n\nWhich statements are CORRECT?",o:["A and B only","A, B and C only","B and D only","A, B, C and D"],a:0,exp:"A: Correct — O₃ diffuses through stomata → reacts with apoplastic components → produces ROS (·OH, H₂O₂, O₂·⁻). B: Correct — Apoplastic ROS triggers SA synthesis and PR gene expression, mimicking biotrophic pathogen response. C: INCORRECT — Ozone does not significantly penetrate to chloroplasts to directly inhibit RuBisCO; reduced photosynthesis is due to secondary effects (stomatal closure, indirect ROS damage). D: INCORRECT — Ozone-induced cell death involves BOTH direct oxidative damage AND PCD. Calling it entirely PCD is incorrect.",why:"C is wrong because ozone itself is rapidly detoxified in the apoplast and does not significantly penetrate into the symplast or reach chloroplasts. D is wrong because direct oxidative damage from ROS co-occurs with programmed cell death."},
+      {t:"In the context of mineral nutrition and transport in plants:\nA. Nitrate is primarily taken up by high-affinity NRT2 transporters at low external nitrate concentrations and low-affinity NRT1 transporters at high concentrations\nB. Phosphate uptake is enhanced under P-deficiency by increased expression of PHT1 transporters and promotion of arbuscular mycorrhizal associations\nC. Iron uptake in Strategy I plants involves ferric reductase (FRO2) and IRT1 transporter, promoted by rhizosphere acidification via H⁺-ATPase\nD. Potassium taken up by roots is loaded into xylem via HAK transporters at the xylem parenchyma and moves to shoot passively\n\nWhich statements are CORRECT?",o:["A, B and C only","A and C only","B and D only","A, B, C and D"],a:0,exp:"A: Correct — NRT2 family = high-affinity nitrate transporters; NRT1/NPF family = low-affinity. B: Correct — P-starvation induces PHT1 upregulation and promotes AM fungal symbiosis. C: Correct — Strategy I plants: H⁺-ATPase acidifies rhizosphere → FRO2 reduces Fe³⁺ → Fe²⁺ → IRT1 imports Fe²⁺. D: INCORRECT — HAK transporters are high-affinity K⁺ UPTAKE transporters in root cells under K⁺ deficiency. Xylem loading of K⁺ involves SKOR (stelar K⁺ outward rectifier) channels in xylem parenchyma — it is an active/channel-mediated process, NOT via HAK, and not passive diffusion.",why:"D is wrong because: (1) HAK transporters mediate K⁺ UPTAKE from soil into root cells, not xylem loading; (2) Xylem loading of K⁺ is mediated by SKOR channels in xylem parenchyma cells; (3) The process is active (SKOR is a voltage-gated channel) not passive diffusion."}
+    ]
+  }
+];
+
+let curSec=0, curQ=0;
+let states=SECTIONS.map(s=>s.qs.map(()=>({sel:null,marked:false,visited:false})));
+let timerSecs=3*3600, timerInterval=null, startTime=null;
+
+// ══════════════════════════════════════════
+// EXAM LOGIC
+// ══════════════════════════════════════════
+function startExam(){
+  document.getElementById('screen-landing').style.display='none';
+  document.getElementById('screen-exam').classList.add('active');
+  document.getElementById('screen-exam').style.display='flex';
+  document.getElementById('tb-cand').textContent = (candidateName||'Candidate') + ' · ' + (candidateCode||'');
+  // Set watermark with candidate name + code
+  // Build tiled watermark overlay
+  const wmContainer = document.createElement('div');
+  wmContainer.className = 'wm-overlay';
+  wmContainer.id = 'wm-overlay';
+  const wmText = (candidateName||'') + '  ·  ' + (candidateCode||'') + '  ·  SPACEMAN ACADEMY';
+  const rows = 12;
+  const startY = -60;
+  for (let i = 0; i < rows; i++) {
+    const row = document.createElement('div');
+    row.className = 'wm-row';
+    row.style.marginTop = (i === 0 ? startY + 'px' : '0');
+    for (let j = 0; j < 6; j++) {
+      const sp = document.createElement('span');
+      sp.textContent = wmText;
+      row.appendChild(sp);
+    }
+    wmContainer.appendChild(row);
+  }
+  const examScr = document.getElementById('screen-exam');
+  if (examScr) examScr.appendChild(wmContainer);
+  startTime=new Date();
+  states[0][0].visited=true;
+  render();
+  timerInterval=setInterval(tickTimer,1000);
+  examEndTime = Date.now() + 50*60*1000; // 50 minutes
+  initMonitoring();
+}
+
+function tickTimer(){
+  if(!examEndTime) return;
+  const remaining = examEndTime - Date.now();
+  if(remaining<=0){
+    clearInterval(timerInterval);
+    showAlertModal("⏱ Time is up! Test auto-submitted.");
+    setTimeout(doSubmit,1200);
+    return;
+  }
+  const totalSecs = Math.floor(remaining/1000);
+  const mm = String(Math.floor(totalSecs/60)).padStart(2,'0');
+  const ss = String(totalSecs%60).padStart(2,'0');
+  const el=document.getElementById('timer');
+  if(el){
+    el.textContent=mm+':'+ss;
+    el.className='tmr'+(remaining<300000?' warn':'');
+  }
+}
+
+function switchSection(sec){
+  syncCurrent();
+  curSec=sec;curQ=0;
+  if(!states[curSec][0].visited) states[curSec][0].visited=true;
+  document.querySelectorAll('.stab').forEach((t,i)=>t.classList.toggle('active',i===sec));
+  const ptEl=document.getElementById('palette-title'); if(ptEl) ptEl.textContent='Palette — '+SECTIONS[sec].name;
+  render();
+}
+
+function goTo(q){syncCurrent();curQ=q;states[curSec][q].visited=true;render();}
+
+function syncCurrent(){
+  const sel=document.querySelector('.opt.sel');
+  if(sel) states[curSec][curQ].sel=parseInt(sel.dataset.idx);
+}
+
+function selectOpt(idx){
+  document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));
+  document.querySelectorAll('.opt')[idx].classList.add('sel');
+  states[curSec][curQ].sel=idx;
+  states[curSec][curQ].visited=true;
+  updatePalette();updateStats();updateLiveScore();
+}
+
+function saveNext(){syncCurrent();const n=curQ+1;if(n<SECTIONS[curSec].qs.length){curQ=n;states[curSec][curQ].visited=true;render();}else if(curSec<SECTIONS.length-1){switchSection(curSec+1);}else{confirmSubmit();}}
+function markReview(){syncCurrent();states[curSec][curQ].marked=!states[curSec][curQ].marked;render();}
+function clearResp(){states[curSec][curQ].sel=null;document.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));updatePalette();updateStats();updateLiveScore();}
+
+function render(){
+  const q=SECTIONS[curSec].qs[curQ];
+  const s=states[curSec][curQ];
+  const S=SECTIONS[curSec];
+  const oh=q.o.map((o,i)=>`<div class="opt${s.sel===i?' sel':''}" onclick="selectOpt(${i})" data-idx="${i}"><span class="okey">${'ABCD'[i]}</span><span>${o}</span></div>`).join('');
+  const total=SECTIONS[curSec].qs.length;
+  document.getElementById('qpanel').innerHTML=`
+    <div class="qmeta">
+      <div class="qnum-tag"><span>${S.name} — Q${curQ+1}</span> of ${total} &nbsp;·&nbsp; ${S.name==='Part C'?'Attempt any 25':'Part B'==='Part B'?'Attempt any 35':''}</div>
+      <div class="marks-tags">
+        <div class="mtag mtag-pos">+${S.qmark} correct</div>
+        <div class="mtag mtag-neg">−${S.neg} wrong</div>
+        ${s.marked?'<div class="mtag mtag-mrk">Marked for review</div>':''}
+      </div>
+    </div>
+    <div class="qtxt">${q.t}</div>
+    <div class="opts">${oh}</div>
+    <div class="qactions">
+      <button class="qbtn qbtn-save" onclick="saveNext()">Save &amp; Next</button>
+      <button class="qbtn qbtn-mark" onclick="markReview()">${s.marked?'Unmark':'Mark for Review'}</button>
+      <button class="qbtn qbtn-clr" onclick="clearResp()">Clear</button>
+      ${curQ>0?'<button class="qbtn qbtn-prev" onclick="goTo(curQ-1)">‹ Prev</button>':''}
+      ${curQ<total-1?'<button class="qbtn qbtn-next" onclick="saveNext()">Next ›</button>':curSec===0?'<button class="qbtn qbtn-move" onclick="moveToPartC()">Move to Part C →</button>':'<button class="qbtn qbtn-submit" onclick="confirmSubmit()">Submit Test</button>'}
+    </div>`;
+
+  // progress bar: overall
+  let done=0,total_all=0;
+  SECTIONS.forEach((sec,si)=>{total_all+=sec.qs.length;states[si].forEach(st=>{if(st.sel!==null||st.marked)done++;});});
+  document.getElementById('pbar').style.width=Math.round(done/total_all*100)+'%';
+
+  updatePalette();updateStats();updateLiveScore();
+}
+
+function updatePalette(){
+  const sec=SECTIONS[curSec];
+  document.getElementById('palette').innerHTML=sec.qs.map((q,i)=>{
+    const s=states[curSec][i];
+    let c='pc-unv';
+    if(i===curQ)c='pc-cur';
+    else if(s.marked)c='pc-mrk';
+    else if(s.sel!==null)c='pc-ans';
+    else if(s.visited)c='pc-vis';
+    return `<div class="pcell ${c}" onclick="goTo(${i})">${i+1}</div>`;
+  }).join('');
+}
+
+function updateStats(){
+  let ans=0,una=0,mrk=0,unv=0;
+  SECTIONS.forEach((sec,si)=>sec.qs.forEach((q,qi)=>{
+    const s=states[si][qi];
+    if(s.marked)mrk++;
+    else if(s.sel!==null)ans++;
+    else if(s.visited)una++;
+    else unv++;
+  }));
+  document.getElementById('st-ans').textContent=ans;
+  document.getElementById('st-una').textContent=una+mrk;
+  document.getElementById('st-mrk').textContent=mrk;
+  document.getElementById('st-unv').textContent=unv;
+}
+
+function updateLiveScore(){
+  let score=0;
+  SECTIONS.forEach((sec,si)=>sec.qs.forEach((q,qi)=>{
+    const s=states[si][qi];
+    if(s.sel===null)return;
+    score+=s.sel===q.a?sec.qmark:-sec.neg;
+  }));
+  /* live-score removed — guarded */
+}
+
+
+function moveToPartC(){
+  syncCurrent();
+  showAlertModal("✅ Part B saved! Moving to Part C now.");
+  setTimeout(()=>switchSection(1), 800);
+}
+
+function confirmSubmit(){
+  syncCurrent();
+  if(confirm('Are you sure you want to submit the full test? This action cannot be undone.')) doSubmit();
+}
+
+function doSubmit(){
+  markCodeUsed(candidateCode);
+  clearInterval(timerInterval);
+  document.getElementById('screen-exam').style.display='none';
+  document.getElementById('screen-exam').classList.remove('active');
+  document.getElementById('screen-result').style.display='block';
+  buildResult();
+  setTimeout(buildReview, 100);
+}
+
+function buildResult(){
+  const elapsed = startTime ? Math.round((new Date() - startTime) / 1000) : 0;
+  const hh = String(Math.floor(elapsed / 3600)).padStart(2,'0');
+  const mm = String(Math.floor((elapsed % 3600) / 60)).padStart(2,'0');
+  const ss = String(elapsed % 60).padStart(2,'0');
+
+  // ── ACCURATE SCORING ──────────────────────────────────────────────────
+  // For each section, only the first maxAttempt answered questions count.
+  // Questions answered beyond the limit are ignored (shouldn't happen due
+  // to UI blocking, but we guard here too for 100% accuracy).
+  // Marking: +qmark for correct, -neg for wrong, 0 for skipped/unattempted.
+  // ─────────────────────────────────────────────────────────────────────
+  let totalScore = 0, totalCorrect = 0, totalWrong = 0, totalAttempted = 0;
+
+  const secData = SECTIONS.map((sec, si) => {
+    let correct = 0, wrong = 0, skipped = 0, rawScore = 0, attempted = 0;
+
+    sec.qs.forEach((q, qi) => {
+      const s = states[si][qi];
+      if (s.sel === null) {
+        skipped++;
+        return;
+      }
+      // Only count up to maxAttempt answered questions
+      if (attempted >= sec.maxAttempt) return;
+      attempted++;
+      if (s.sel === q.a) {
+        correct++;
+        rawScore += sec.qmark;
+      } else {
+        wrong++;
+        rawScore -= sec.neg;
+      }
+    });
+
+    // Round to 2 decimal places to avoid floating point drift
+    const score = Math.round(rawScore * 100) / 100;
+
+    totalScore  += score;
+    totalCorrect += correct;
+    totalWrong   += wrong;
+    totalAttempted += attempted;
+
+    return {
+      name: sec.name,
+      correct,
+      wrong,
+      skipped,
+      attempted,
+      score,
+      max: sec.max,
+      maxAttempt: sec.maxAttempt,
+      qmark: sec.qmark,
+      neg: sec.neg
+    };
+  });
+
+  // Final total rounded to 2dp
+  totalScore = Math.round(totalScore * 100) / 100;
+
+  // ── UPDATE RESULT META ────────────────────────────────────────────────
+  const rmEl = document.getElementById('result-meta');
+  if (rmEl) rmEl.textContent = (candidateName||'') + ' · ' + (candidateCode||'') + ' · Time: ' + hh+':'+mm+':'+ss;
+
+  // ── SCORE HERO ────────────────────────────────────────────────────────
+  document.getElementById('score-hero').innerHTML = `
+    <div class="sh-item">
+      <div class="sh-val">${totalScore}</div>
+      <div style="color:rgba(255,255,255,.5);font-size:12px;font-family:'DM Mono',monospace;margin-top:4px;">Total Score / 200</div>
+    </div>
+    <div class="sh-item">
+      <div class="sh-val" style="color:#6ee7a0">${totalCorrect}</div>
+      <div style="color:rgba(255,255,255,.5);font-size:12px;font-family:'DM Mono',monospace;margin-top:4px;">Correct</div>
+    </div>
+    <div class="sh-item">
+      <div class="sh-val" style="color:#f87171">${totalWrong}</div>
+      <div style="color:rgba(255,255,255,.5);font-size:12px;font-family:'DM Mono',monospace;margin-top:4px;">Wrong</div>
+    </div>
+    <div class="sh-item">
+      <div class="sh-val" style="color:rgba(255,255,255,.45)">${totalAttempted}</div>
+      <div style="color:rgba(255,255,255,.5);font-size:12px;font-family:'DM Mono',monospace;margin-top:4px;">Attempted</div>
+    </div>`;
+
+  // ── SECTION BREAKDOWN ─────────────────────────────────────────────────
+  document.getElementById('section-results').innerHTML = secData.map(sd => `
+    <div class="sr-card">
+      <h3>${sd.name}</h3>
+      <div class="sr-row"><span>Attempted</span><span>${sd.attempted} / ${sd.maxAttempt}</span></div>
+      <div class="sr-row"><span>Correct</span><span style="color:var(--green)">${sd.correct}</span></div>
+      <div class="sr-row"><span>Wrong</span><span style="color:var(--red)">${sd.wrong}</span></div>
+      <div class="sr-row"><span>Skipped</span><span style="color:var(--txt3)">${sd.skipped}</span></div>
+      <div class="sr-row"><span>Marking</span><span>+${sd.qmark} / −${sd.neg}</span></div>
+      <div class="sr-row"><span>Section Score</span><span>${sd.score} / ${sd.max}</span></div>
+    </div>`).join('');
+
+  // ── VIOLATION + ANALYSIS CARDS ────────────────────────────────────────
+  buildVioCard();
+  buildAnalysisCard(secData, totalScore);
+
+  // ── SYNC TO GOOGLE SHEETS ─────────────────────────────────────────────
+  sendToSheet(secData, totalScore, totalCorrect, totalWrong, totalAttempted);
+}
+
+// restartExam removed — one submission per code
+
+// goToLanding removed — one submission per code
+</script>
+
+<!-- ═══════════ WARNING POPUP ═══════════ -->
+<div id="warning-overlay">
+  <div class="warning-box">
+    <div class="warning-icon" id="warn-icon">⚠️</div>
+    <div class="warning-title" id="warn-title">Violation Detected</div>
+    <div class="warning-msg" id="warn-msg"></div>
+    <div class="warning-count" id="warn-count"></div>
+    <button class="warning-btn" onclick="closeWarning()">I Understand</button>
+  </div>
+</div>
+<!-- ═══════════ ALERT MODAL ═══════════ -->
+<div id="alert-overlay">
+  <div class="alert-box">
+    <p id="alert-msg"></p>
+    <button class="alert-btn" onclick="closeAlert()">OK</button>
+  </div>
+</div>
+
+</body>
+</html>
